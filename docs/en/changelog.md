@@ -9,7 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-11-30
-- **Home, featured clubs**: twelve crests in cards instead of a list (Arsenal, Manchester United, Liverpool, Marseille, Bayern, Dortmund, Real Madrid, Barcelona, Atlético, Milan, Inter, Roma; the list is published with the data).
+- **Home, featured clubs**: twelve crests in cards instead of a list (Arsenal, Manchester United, Liverpool, Marseille, Bayern, Dortmund, Real Madrid, Barcelona, Atlético, Milan, Inter, Juventus; the list is published with the data). The cards are white in both themes so black crests stay visible.
 - **One page per person**: a coach who is also in a squad (Zidane, Arbeloa) now has a single player page with a "Coach" tab; the old coach address leads there. Coaches get their photo (free licences only).
 - Loan mentions in statistics tables and national team names are shown in the app's language.
 - **Competition page in the same clean style**: the season is chosen with ‹ › and a list (as on a club page), clubs are rows instead of large cards, and the standings fit one line per team on phones (form shown from tablet width).

@@ -119,7 +119,7 @@
       </section>
     {/if}
 
-    <!-- Clubs à la une : les écussons seuls, en cartes ; le nom est donné au survol et aux lecteurs d'écran. -->
+    <!-- Clubs à la une : les écussons seuls, en cartes blanches dans les deux thèmes (un écusson noir disparaît sur fond sombre) ; le nom est donné au survol et aux lecteurs d'écran. -->
     <section class="mt-7" aria-labelledby="feat-clubs">
       <div class="flex items-baseline justify-between">
         <h2 id="feat-clubs" class="text-xl font-bold">{t("featuredClubs")}</h2>
@@ -128,7 +128,7 @@
       <ul class="mt-1 grid grid-cols-4 gap-2.5 sm:grid-cols-6 lg:gap-3">
         {#each data.data.clubs as x (x.wikipedia_title)}
           <li>
-            <a class="group grid aspect-square place-items-center rounded-2xl border border-line bg-surface no-underline transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            <a class="group grid aspect-square place-items-center rounded-2xl border border-line bg-white no-underline transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               href={href("club", enc(x.wikipedia_title), seasonSlug(x.season))} title={clubName(x)} aria-label={clubName(x)}>
               <span class="block transition group-hover:scale-110 motion-reduce:transition-none [&_img]:!size-11 [&_svg]:!size-11 sm:[&_img]:!size-14 sm:[&_svg]:!size-14" aria-hidden="true"><Logo club={x} size={56} /></span>
             </a>
