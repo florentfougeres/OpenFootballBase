@@ -31,6 +31,8 @@ export function fmtFounded(v?: string | null) {
   return v.slice(0, 4);
 }
 export const hostLang = (url?: string | null) => /^https?:\/\/([a-z-]+)\.wikipedia\.org\//.exec(url || "")?.[1] ?? null;
+/** « Marseille (loan) » (tableaux « Career statistics » anglais) : la mention de prêt dans la langue de l'app ; `tag` = le mot traduit. */
+export const loanClub = (name: string, tag: string) => name.replace(/\s*\(\s*(on )?loan\s*\)\s*$/i, ` (${tag})`);
 export const isOngoing = (years?: string | null) => Boolean(years && /[–-]\s*$/.test(years));
 
 // ---------------------------------------------------------------- équipes nationales : « Spain U21 » -> drapeau + « Espagne U21 »

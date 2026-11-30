@@ -2,7 +2,9 @@
   import { app, enc, href, page, t } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
-  import { clubName, clubOf, nationalTeam, wikiUrl } from "../lib/format";
+  import { clubName, clubOf, wikiUrl } from "../lib/format";
+  import CoachCareer from "../components/CoachCareer.svelte";
+  import { coachData } from "../lib/coach";
   import Crumbs from "../components/Crumbs.svelte";
   import ErrorBox from "../components/ErrorBox.svelte";
   import Flag from "../components/Flag.svelte";
@@ -15,12 +17,14 @@
 
   const res = resource(async () => {
     const id = qid;
-    if (!app.has.coach) return null;
-    const tenures = await q(`SELECT *, CAST(start_date AS VARCHAR) AS s, CAST(end_date AS VARCHAR) AS e FROM coach WHERE coach_qid = ? ORDER BY start_date DESC`, [id]);
-    if (!tenures.length) return null;
-    // Carrière d'entraîneur de l'infobox Wikipedia (clubs ET sélections, adjoint compris) ; à défaut, seulement les mandats Wikidata des clubs de notre base.
-    const infobox = app.has.coach_career ? await q(`SELECT c.seq, c.years_raw, c.start_year, c.end_year, c.team_name, c.team_link, w.logo_url AS team_logo, w.colors_hex AS team_colors
-        FROM coach_career c LEFT JOIN club w ON w.wikipedia_title = c.team_link WHERE c.coach_qid = ? ORDER BY c.seq`, [id]) : [];
+    // Il figure aussi dans un effectif : une seule fiche, celle du joueur, qui porte un onglet « Entraîneur » (l'ancienne adresse y renvoie sans entrée d'historique).
+    if (app.has.coach && (await q(`SELECT 1 FROM squad WHERE player_qid = ? LIMIT 1`, [id])).length) {
+      location.replace(`#/${app.lang}/player/${enc(id)}`);
+      return null;
+    }
+    const data = await coachData(id);
+    if (!data) return null;
+    const { tenures, infobox } = data;
     // Profil (table `coach_profile`, releases récentes) : naissance et pages Wikipedia de l'entraîneur.
     const profile = app.has.coach_profile ? (await q(`SELECT * FROM coach_profile WHERE coach_qid = ?`, [id]))[0] ?? null : null;
     // Il a aussi joué dans nos données : sa fiche joueur est la même personne (même QID).
@@ -34,14 +38,12 @@
     return { tenures, infobox, profile, career, birth, urls };
   });
   const d = $derived(res.data);
+  let photoFailed = $state(false);
+  $effect(() => { qid; photoFailed = false; });
   const name = $derived(d?.tenures[0]?.coach_name as string | undefined);
   const flag = $derived((d?.tenures.find((r: any) => r.flag)?.flag as string | undefined) ?? null);
   $effect(() => { page.name = name ?? null; return () => { page.name = null; }; });
 
-  const years = (r: any) => {
-    const a = Number(String(r.s).slice(0, 4)), b = r.e ? Number(String(r.e).slice(0, 4)) : null;
-    return b === null ? `${a}–` : b === a ? String(a) : `${a}–${b}`;
-  };
   const teamsN = $derived(d?.infobox.length ? new Set(d.infobox.map((r: any) => r.team_name)).size : new Set((d?.tenures ?? []).map((r: any) => r.club)).size);
   const first = $derived.by(() => {
     if (!d) return 0;
@@ -69,10 +71,17 @@
   <p class="text-warn">{t("coachNotFound")}</p>
 {:else}
   <header class="card mt-3 p-5 sm:p-6">
-    <p class="eyebrow">{t("coachRole")}</p>
-    <h1 class="mt-1 flex items-center gap-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-      {#if flag}<Flag code={flag} size={28} />{/if}<span class="min-w-0">{name}</span>
-    </h1>
+    <div class="flex items-center gap-4">
+      {#if d.profile?.photo_url && !photoFailed}
+        <img class="size-20 shrink-0 rounded-2xl border border-line bg-surface-2 object-cover sm:size-28" style:object-position="50% 12%" src={d.profile.photo_url} alt={name} width="112" height="112" onerror={() => (photoFailed = true)} />
+      {/if}
+      <div class="min-w-0">
+        <p class="eyebrow">{t("coachRole")}</p>
+        <h1 class="mt-1 flex items-center gap-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+          {#if flag}<Flag code={flag} size={28} />{/if}<span class="min-w-0">{name}</span>
+        </h1>
+      </div>
+    </div>
     <dl class="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
       <div><dt class="eyebrow">{t("coachTenures")}</dt><dd class="mt-0.5 font-medium tabular-nums">{d.infobox.length || d.tenures.length}, {teamsN} {teamsN > 1 ? t("coachTeamsN") : t("coachTeamsN1")}</dd></div>
       <div><dt class="eyebrow">{t("coachSince")}</dt><dd class="mt-0.5 font-medium tabular-nums">{first}</dd></div>
@@ -80,40 +89,13 @@
       {#if d.career.length}<div><dt class="eyebrow">{t("coachAlsoPlayer")}</dt><dd class="mt-0.5 font-medium"><a class="link" href={href("player", enc(qid))}>{t("coachPlayerPage")}</a></dd></div>{/if}
     </dl>
     <div class="mt-4"><WikiButton urls={d.urls} kind="wikiPlayer" fallbackKey="wikiLocalOnly" /></div>
+    {#if d.profile?.photo_url && !photoFailed}<p class="mt-3 text-[0.7rem] text-muted"><a class="link" href={d.profile.photo_page} target="_blank" rel="noopener">{t("photoBy")} : {d.profile.photo_author || "Wikipedia / Commons"}{d.profile.photo_license ? `, ${d.profile.photo_license}` : ""}</a></p>{/if}
   </header>
 
   <div class="mt-8 grid gap-8 lg:grid-cols-2 lg:items-start">
     <section aria-labelledby="coach-tenures">
       <h2 id="coach-tenures" class="mb-2 text-xl font-bold">{t("coachCareer")}</h2>
-      {#if d.infobox.length}
-        <ul class="card divide-y divide-line/40 overflow-hidden">
-          {#each d.infobox as r, i (i)}
-            {@const nat = r.team_logo ? null : nationalTeam(r.team_name)}
-            <li class="flex items-center gap-3 px-4 py-2.5 text-sm">
-              <span class="grid size-8 shrink-0 place-items-center">
-                {#if r.team_logo}<Logo club={{ logo_url: r.team_logo, colors_hex: r.team_colors, club_name: r.team_name }} size={28} />{:else if nat?.flag}<Flag code={nat.flag} size={22} />{/if}
-              </span>
-              <span class="min-w-0 flex-1 truncate font-semibold">{#if r.team_link && app.clubs.has(r.team_link)}<a class="hover:text-accent hover:underline" href={href("club", enc(r.team_link))}>{clubName(clubOf(r.team_link))}</a>{:else}{r.team_name}{/if}</span>
-              <span class="shrink-0 tabular-nums text-muted">{r.years_raw}</span>
-            </li>
-          {/each}
-        </ul>
-        <p class="mt-2 text-xs text-muted">{t("coachInfoboxNote")}</p>
-      {:else}
-        <ul class="card divide-y divide-line/40 overflow-hidden">
-          {#each d.tenures as r, i (i)}
-            <li>
-              <a class="row" href={href("club", enc(r.club))}>
-                <Logo club={clubOf(r.club)} size={32} />
-                <span class="min-w-0 flex-1 truncate font-semibold">{clubName(clubOf(r.club))}</span>
-                <span class="shrink-0 text-sm tabular-nums text-muted">{years(r)}{#if !r.e}<span class="sr-only"> {t("coachesNow")}</span>{/if}</span>
-                <span class="shrink-0 text-muted" aria-hidden="true">›</span>
-              </a>
-            </li>
-          {/each}
-        </ul>
-        <p class="mt-2 text-xs text-muted">{t("coachesNote")}</p>
-      {/if}
+      <CoachCareer infobox={d.infobox} tenures={d.tenures} />
     </section>
 
     {#if d.career.length}

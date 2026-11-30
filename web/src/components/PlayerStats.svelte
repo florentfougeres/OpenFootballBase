@@ -325,7 +325,7 @@
         <div class="flex items-center gap-3">
           <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-surface-2">{#if nt.flag}<Flag code={nt.flag} label={nt.name} size={30} />{/if}</span>
           <div class="min-w-0">
-            <h3 class="text-xl font-extrabold leading-tight tracking-tight">{#if cur.link}<a class="link" href={wikiUrl("en", cur.link)} hreflang="en" target="_blank" rel="noopener">{cur.team}</a>{:else}{cur.team}{/if}</h3>
+            <h3 class="text-xl font-extrabold leading-tight tracking-tight">{#if cur.link}<a class="link" href={wikiUrl("en", cur.link)} hreflang="en" target="_blank" rel="noopener">{nt.name}</a>{:else}{nt.name}{/if}</h3>
             <p class="text-xs tabular-nums text-muted">{curYears[0]?.y}{curYears.length > 1 ? ` → ${curYears[curYears.length - 1].y}` : ""}, {cur.years.size} {cur.years.size > 1 ? t("statsYears") : t("statsYear1")}</p>
           </div>
         </div>

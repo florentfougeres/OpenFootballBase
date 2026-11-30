@@ -2,7 +2,7 @@
   import { app, href, enc, page, route, t } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
-  import { ageAt, clubName, clubOf, isOngoing, natLabel as libNatLabel, nationalTeam, wikiUrl } from "../lib/format";
+  import { ageAt, clubName, clubOf, isOngoing, natLabel as libNatLabel, nationalTeam, wikiUrl, loanClub } from "../lib/format";
   import { fold } from "../lib/fold";
   import Badge from "../components/Badge.svelte";
   import Crumbs from "../components/Crumbs.svelte";
@@ -13,6 +13,8 @@
   import Logo from "../components/Logo.svelte";
   import PlayerHonours from "../components/PlayerHonours.svelte";
   import CareerList from "../components/CareerList.svelte";
+  import CoachCareer from "../components/CoachCareer.svelte";
+  import { coachData, currentJob } from "../lib/coach";
   import PlayerNow from "../components/PlayerNow.svelte";
   import PlayerStats from "../components/PlayerStats.svelte";
   import Spinner from "../components/Spinner.svelte";
@@ -50,9 +52,15 @@
     const urls: Record<string, string> = {};
     if (p.qid && app.has.entity_wiki) for (const r of await q(`SELECT lang, title FROM entity_wiki WHERE qid = ?`, [p.qid])) urls[r.lang] = wikiUrl(r.lang, r.title);
     if (!urls.en && p.link_title) urls.en = wikiUrl("en", p.link_title);
-    return { p, birth, profile, career, national, statClub, statNat, statSource, urls };
+    const coach = p.qid ? await coachData(p.qid) : null;                    // il est aussi entraîneur : une seule fiche
+    if (coach && !profile?.photo_url && app.has.coach_profile) {            // pas de photo de joueur : celle de sa fiche d'entraîneur
+      const c = (await q(`SELECT * FROM coach_profile WHERE coach_qid = ?`, [p.qid]))[0];
+      if (c?.photo_url) profile = { ...(profile ?? {}), photo_url: c.photo_url, photo_page: c.photo_page, photo_license: c.photo_license, photo_author: c.photo_author };
+    }
+    return { p, birth, profile, career, national, statClub, statNat, statSource, urls, coach };
   });
   const d = $derived(res.data);
+  const statRows = $derived((d?.statClub ?? []).map((r: any) => ({ ...r, club: loanClub(String(r.club ?? ""), t("loanTag")) })));
   $effect(() => { page.name = d?.p?.name ?? null; return () => { page.name = null; }; });         // titre de l'onglet : le nom du joueur
   $effect(() => { d?.profile?.photo_url; tallPhoto = false; });       // chaque photo est mesurée à son chargement : pas d'héritage de la fiche précédente
   let tallPhoto = $state(false);        // photo d'infobox en pied : plus haute que 1,45 fois sa largeur (le cadre est à 1,25)
@@ -137,13 +145,15 @@
 
   // Trois vues : Parcours (clubs puis sélections), Stats et Palmarès. L'onglet est dans l'adresse (`?tab=`) : partageable, et le retour du navigateur le restitue.
   // Une vue sans donnée n'a pas d'onglet ; le palmarès se charge à part (PlayerHonours) et signale par `honoursHas` s'il a quelque chose à montrer.
-  type Tab = "path" | "stats" | "honours";
+  type Tab = "coach" | "path" | "stats" | "honours";
+  const job = $derived(d?.coach ? currentJob(d.coach) : null);
+  const retired = $derived(!!d && d.p.last !== d.p.latest);
   let honoursHas = $state(false);
   $effect(() => { key; honoursHas = false; });
-  const tabs = $derived<Tab[]>(["path", ...(d?.statClub.length ? (["stats"] as Tab[]) : []), ...(honoursHas ? (["honours"] as Tab[]) : [])]);
+  const tabs = $derived<Tab[]>([...(d?.coach ? (["coach"] as Tab[]) : []), "path", ...(d?.statClub.length ? (["stats"] as Tab[]) : []), ...(honoursHas ? (["honours"] as Tab[]) : [])]);
   const tab = $derived.by<Tab>(() => {
     const want = route.query.get("tab") as Tab | null;
-    return want && tabs.includes(want) ? want : "path";
+    return want && tabs.includes(want) ? want : d?.coach && job && retired ? "coach" : "path";      // entraîneur en poste : on arrive sur ce qu'il fait aujourd'hui
   });
   const setTab = (v: Tab) => {
     const qs = new URLSearchParams(route.query);
@@ -171,7 +181,14 @@
       {/if}
       <div class="min-w-0 flex-1">
         <h1 class="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{d.p.name}</h1>
-        {#if d.p.club}
+        {#if job && retired}
+          <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
+            <span class="text-muted">{t("coachRole")}</span>
+            {#if job.link && app.clubs.has(job.link)}
+              <a class="inline-flex min-h-8 items-center gap-2 font-semibold no-underline hover:underline" href={href("club", enc(job.link))}><Logo club={clubOf(job.link)} size={22} />{clubName(clubOf(job.link))}</a>
+            {:else}<span class="inline-flex min-h-8 items-center gap-2 font-semibold">{#if nationalTeam(job.team).flag}<Flag code={nationalTeam(job.team).flag} size={18} />{/if}{nationalTeam(job.team).name}</span>{/if}
+          </p>
+        {:else if d.p.club}
           {@const c = clubOf(d.p.club)}
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
             <a class="inline-flex min-h-8 items-center gap-2 font-semibold no-underline hover:underline" href={href("club", c.wikidata_qid || enc(d.p.club))}><Logo club={c} size={22} />{clubName(c)}</a>
@@ -203,7 +220,14 @@
     <!-- Collante sous la barre du haut (mobile) : on change de vue sans remonter. Fond plein, pas de flou. -->
     <div class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mt-3 bg-bg px-4 py-2 sm:mx-0 sm:px-0 lg:top-0">
       <Segmented label={t("plViews")} idPrefix="ptab" value={tab} onselect={setTab}
-        items={tabs.map((v) => ({ key: v, label: t(v === "path" ? "tlTitle" : v === "stats" ? "tabStats" : "honours") }))} />
+        items={tabs.map((v) => ({ key: v, label: t(v === "coach" ? "coachRole" : v === "path" ? "tlTitle" : v === "stats" ? "tabStats" : "honours") }))} />
+    </div>
+  {/if}
+
+  {#if tab === "coach" && d.coach}
+    <div role="tabpanel" id="ppanel-coach" aria-labelledby="ptab-coach" class="mt-4 max-w-2xl sm:mt-6">
+      <h2 class="mb-2 text-lg font-bold">{t("coachCareer")}</h2>
+      <CoachCareer infobox={d.coach.infobox} tenures={d.coach.tenures} />
     </div>
   {/if}
 
@@ -255,14 +279,14 @@
     <p class="mt-6 text-muted">{t("noCareer")}</p>
   {/if}
   </div>
-  <div class="min-w-0"><PlayerNow qid={d.p.qid ?? null} statClub={d.statClub} /></div>
+  <div class="min-w-0"><PlayerNow qid={d.p.qid ?? null} statClub={statRows} /></div>
   </div>
   </div>
   {/if}
 
   {#if tab === "stats" && d.statClub.length}
     <div role="tabpanel" id="ppanel-stats" aria-labelledby="ptab-stats">
-      <PlayerStats club={d.statClub} national={d.statNat} source={d.statSource} />
+      <PlayerStats club={statRows} national={d.statNat} source={d.statSource} />
     </div>
   {/if}
 

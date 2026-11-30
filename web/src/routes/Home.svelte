@@ -119,25 +119,25 @@
       </section>
     {/if}
 
-    <div class="mt-7 grid gap-x-8 gap-y-7 lg:grid-cols-2">
-      <section aria-labelledby="feat-clubs">
-        <div class="flex items-baseline justify-between">
-          <h2 id="feat-clubs" class="text-xl font-bold">{t("featuredClubs")}</h2>
-          <a class="link inline-flex min-h-11 items-center text-sm" href={href("explore")}>{t("allClubs")} →</a>
-        </div>
-        <ul class="card mt-1 divide-y divide-line/40 overflow-hidden">
-          {#each data.data.clubs.slice(0, 8) as x (x.wikipedia_title)}
-            <li>
-              <a class="row" href={href("club", enc(x.wikipedia_title), seasonSlug(x.season))}>
-                <Logo club={x} size={32} />
-                <span class="min-w-0 flex-1 truncate font-semibold">{clubName(x)}</span>
-                <span class="shrink-0 text-muted" aria-hidden="true">›</span>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </section>
+    <!-- Clubs à la une : les écussons seuls, en cartes ; le nom est donné au survol et aux lecteurs d'écran. -->
+    <section class="mt-7" aria-labelledby="feat-clubs">
+      <div class="flex items-baseline justify-between">
+        <h2 id="feat-clubs" class="text-xl font-bold">{t("featuredClubs")}</h2>
+        <a class="link inline-flex min-h-11 items-center text-sm" href={href("explore")}>{t("allClubs")} →</a>
+      </div>
+      <ul class="mt-1 grid grid-cols-4 gap-2.5 sm:grid-cols-6 lg:gap-3">
+        {#each data.data.clubs as x (x.wikipedia_title)}
+          <li>
+            <a class="group grid aspect-square place-items-center rounded-2xl border border-line bg-surface no-underline transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              href={href("club", enc(x.wikipedia_title), seasonSlug(x.season))} title={clubName(x)} aria-label={clubName(x)}>
+              <span class="block transition group-hover:scale-110 motion-reduce:transition-none [&_img]:!size-11 [&_svg]:!size-11 sm:[&_img]:!size-14 sm:[&_svg]:!size-14" aria-hidden="true"><Logo club={x} size={56} /></span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
 
+    <div class="mt-7">
       <section aria-labelledby="by-country">
         <div class="flex items-baseline justify-between">
           <h2 id="by-country" class="text-xl font-bold">{t("byCountry")}</h2>
