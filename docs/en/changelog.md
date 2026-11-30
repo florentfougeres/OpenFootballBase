@@ -8,6 +8,10 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 
 ## Site and tooling
 
+### 2026-11-30
+- **Competition page in the same clean style**: the season is chosen with ‹ › and a list (as on a club page), clubs are rows instead of large cards, and the standings fit one line per team on phones (form shown from tablet width).
+- **Results**: each match reads home team, score, away team, with scorers under their own team.
+
 ### 2026-11-27
 - **Lists in the same clean style as tables**: lighter rules and airier rows (Players, Movements, honours, squad, coaches, home).
 - **Softer coverage grid**: lightly tinted cells (text keeps its colour in both themes), grey confederation bands removed.

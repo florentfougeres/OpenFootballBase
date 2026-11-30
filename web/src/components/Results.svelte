@@ -8,6 +8,7 @@
   import Flag from "./Flag.svelte";
   import Icon from "./Icon.svelte";
   import Logo from "./Logo.svelte";
+  import SeasonStepper from "./SeasonStepper.svelte";
   import Spinner from "./Spinner.svelte";
 
   let { code, national = false }: { code: string; national?: boolean } = $props();
@@ -215,14 +216,14 @@
   const won = (m: Row, side: "home" | "away") => m.ft_home != null && (side === "home" ? m.ft_home > m.ft_away : m.ft_away > m.ft_home);
 </script>
 
-{#snippet team(club: string | null, name: string, size = 22)}
+{#snippet team(club: string | null, name: string, size = 22, flip = false)}
   {#if club}
-    <a class="flex min-w-0 items-center gap-2.5 no-underline hover:text-accent" href={href("club", enc(club))}><Logo club={clubOf(club)} size={size} /><span class="line-clamp-2 break-words leading-tight sm:line-clamp-1 sm:truncate">{clubName(clubOf(club))}</span></a>
+    <a class="flex min-w-0 items-center gap-2.5 no-underline hover:text-accent {flip ? 'flex-row-reverse text-right' : ''}" href={href("club", enc(club))}><Logo club={clubOf(club)} size={size} /><span class="line-clamp-2 break-words leading-tight sm:line-clamp-1 sm:truncate">{clubName(clubOf(club))}</span></a>
   {:else if national}
     {@const nt = nationalTeam(name)}
-    <span class="flex min-w-0 items-center gap-2.5"><Flag code={nt.flag} label={nt.name} size={size - 2} /><span class="truncate">{nt.name}</span></span>
+    <span class="flex min-w-0 items-center gap-2.5 {flip ? 'flex-row-reverse text-right' : ''}"><Flag code={nt.flag} label={nt.name} size={size - 2} /><span class="truncate">{nt.name}</span></span>
   {:else}
-    <span class="flex min-w-0 items-center gap-2.5"><span class="grid shrink-0 place-items-center rounded-md bg-surface-2 text-[0.6875rem] font-bold text-muted" style="width:{size}px;height:{size}px" aria-hidden="true">{name.slice(0, 2).toUpperCase()}</span><span class="truncate">{name}</span></span>
+    <span class="flex min-w-0 items-center gap-2.5 {flip ? 'flex-row-reverse text-right' : ''}"><span class="grid shrink-0 place-items-center rounded-md bg-surface-2 text-[0.6875rem] font-bold text-muted" style="width:{size}px;height:{size}px" aria-hidden="true">{name.slice(0, 2).toUpperCase()}</span><span class="truncate">{name}</span></span>
   {/if}
 {/snippet}
 
@@ -243,7 +244,7 @@
         {#each table as l, i (l.key)}
           <tr>
             <td class="!pr-0 tabular-nums"><span class="inline-grid size-6 place-items-center rounded-md text-xs font-bold {i === 0 ? 'bg-accent text-accent-fg' : 'text-muted'}">{i + 1}</span></td>
-            <td class="max-w-[10rem] font-medium sm:max-w-[13rem]">{@render team(l.club, l.name)}<span class="mt-1 block sm:hidden"><FormPills form={l.form} /></span></td>
+            <td class="w-full max-w-0 font-medium sm:w-auto sm:max-w-[13rem]">{@render team(l.club, l.name)}</td>
             <td class="num">{l.p}</td>
             <td class="num max-sm:hidden">{l.w}</td><td class="num max-sm:hidden">{l.d}</td><td class="num max-sm:hidden">{l.l}</td>
             <td class="num max-md:hidden">{l.gf}</td><td class="num max-md:hidden">{l.ga}</td>
@@ -274,23 +275,24 @@
 {#snippet matchRow(m: Row)}
   {@const home = scorers(m.match_id as number, "home")}
   {@const away = scorers(m.match_id as number, "away")}
-  <li class="py-2.5">
-    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5">
-      <span class="min-w-0 {won(m, 'home') ? 'font-bold' : ''}">{@render team(m.home_club, m.home_name)}</span>
+  <li class="py-3">
+    <div class="grid grid-cols-[minmax(0,1fr)_3.75rem_minmax(0,1fr)] items-center gap-x-2 text-sm">
+      <span class="flex min-w-0 justify-end {won(m, 'home') ? 'font-bold' : ''}">{@render team(m.home_club, m.home_name, 22, true)}</span>
       {#if m.ft_home != null}
-        <span class="display w-6 text-right text-lg tabular-nums {won(m, 'home') ? 'font-extrabold' : 'text-muted'}">{m.ft_home}</span>
+        <span class="display text-center text-lg font-extrabold tabular-nums">{m.ft_home} - {m.ft_away}</span>
       {:else}
-        <span class="row-span-2 self-center text-sm font-semibold tabular-nums text-muted">{m.kickoff ?? "–"}</span>
+        <span class="text-center text-sm font-semibold tabular-nums text-muted">{m.kickoff ?? "-"}</span>
       {/if}
-      <span class="min-w-0 {won(m, 'away') ? 'font-bold' : ''}">{@render team(m.away_club, m.away_name)}</span>
-      {#if m.ft_home != null}<span class="display w-6 text-right text-lg tabular-nums {won(m, 'away') ? 'font-extrabold' : 'text-muted'}">{m.ft_away}</span>{/if}
+      <span class="flex min-w-0 {won(m, 'away') ? 'font-bold' : ''}">{@render team(m.away_club, m.away_name)}</span>
     </div>
-    {#if extra(m) || home.length || away.length}
-      <p class="mt-1.5 text-xs leading-relaxed text-muted">
-        {#if home.length || away.length}<span class="inline-flex items-start gap-1"><Icon name="ball" size={12} /><span>{[...home, ...away].join(", ")}</span></span>{/if}
-        {#if extra(m)}<span class="block">{extra(m)}</span>{/if}
-      </p>
+    {#if home.length || away.length}
+      <div class="mt-1.5 grid grid-cols-[minmax(0,1fr)_3.75rem_minmax(0,1fr)] gap-x-2 text-xs leading-relaxed text-muted">
+        <ul class="text-right">{#each home as g}<li>{g}</li>{/each}</ul>
+        <span class="flex justify-center pt-0.5"><Icon name="ball" size={12} /></span>
+        <ul>{#each away as g}<li>{g}</li>{/each}</ul>
+      </div>
     {/if}
+    {#if extra(m)}<p class="mt-1.5 text-center text-xs text-muted">{extra(m)}</p>{/if}
   </li>
 {/snippet}
 
@@ -299,13 +301,7 @@
 {:else if !seasons.data?.length}
   <p class="mt-6 text-muted">{t("resNone")}</p>
 {:else}
-  <h2 class="mt-7 text-lg font-bold">{t("allSeasons")}</h2>
-  <div class="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden" role="tablist" aria-label={t("allSeasons")}>
-    {#each seasons.data as s}
-      <button type="button" role="tab" aria-selected={s === season} onclick={() => { picked = s; stagePick = null; roundPick = null; showAll = false; }}
-        class="shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold tabular-nums transition {s === season ? 'border-accent bg-accent text-accent-fg' : 'border-line bg-surface hover:bg-surface-2'}">{s}</button>
-    {/each}
-  </div>
+  <div class="mt-5"><SeasonStepper seasons={seasons.data} value={season!} onselect={(s) => { picked = s; stagePick = null; roundPick = null; showAll = false; }} /></div>
 
   {#if matches.loading && !matches.data}
     <Spinner />
@@ -322,10 +318,7 @@
       </div>
     {/if}
     {#if stepped}
-      <div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-        {@render roundNav()}
-        <span class="text-xs text-muted">{t("resNavHint")}</span>
-      </div>
+      <div class="mt-3">{@render roundNav()}</div>
     {/if}
 
     {#if stage.table}

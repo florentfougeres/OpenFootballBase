@@ -8,6 +8,10 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 
 ## Site et outils
 
+### 2026-11-30
+- **Page compétition au même style épuré** : la saison se choisit avec ‹ › et une liste (comme sur la page club), les clubs sont des lignes et non plus de grandes cartes, et le classement tient sur une ligne par équipe sur téléphone (la forme apparaît à partir de la largeur tablette).
+- **Résultats** : chaque match se lit équipe à domicile, score, équipe à l'extérieur, les buteurs sous leur équipe.
+
 ### 2026-11-27
 - **Listes au même style épuré que les tableaux** : filets plus légers et lignes plus aérées (Joueurs, Mouvements, palmarès, effectif, entraîneurs, accueil).
 - **Couverture adoucie** : cases en teinte légère (le texte garde sa couleur dans les deux thèmes), bandeaux gris de confédération supprimés.

@@ -8,6 +8,7 @@
   import FollowButton from "../components/FollowButton.svelte";
   import Logo from "../components/Logo.svelte";
   import Segmented from "../components/Segmented.svelte";
+  import SeasonStepper from "../components/SeasonStepper.svelte";
   import Spinner from "../components/Spinner.svelte";
   import Trophy from "../components/Trophy.svelte";
     import Badge from "../components/Badge.svelte";
@@ -90,13 +91,7 @@
     <Spinner />
   {:else}
     {#if seasons.data && label && view === "season"}
-    <h2 class="mt-7 text-lg font-bold">{t("allSeasons")}</h2>
-    <div class="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden" role="tablist" aria-label={t("allSeasons")}>
-      {#each seasons.data as s}
-        <a class="shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold no-underline transition {s === label ? 'border-accent bg-accent text-accent-fg' : 'border-line bg-surface hover:bg-surface-2'}"
-          href={href("competition", code, seasonSlug(s))} role="tab" aria-selected={s === label}>{s}</a>
-      {/each}
-    </div>
+    <div class="mt-5"><SeasonStepper seasons={seasons.data} value={label} onselect={(s) => (location.hash = href("competition", code, seasonSlug(s)))} /></div>
 
     {#if winnersOfSeason.length}
       <p class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-accent-soft px-4 py-3">
@@ -111,16 +106,14 @@
     {#if clubs.loading && !clubs.data}
       <Spinner />
     {:else if clubs.data}
-      <ul class="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 min-[1280px]:grid-cols-5">          <!-- auto-rows-fr : toutes les cartes à la même hauteur (« Borussia Mönchengladbach » passe sur deux lignes) -->
+      <ul class="card grid grid-cols-1 overflow-hidden sm:grid-cols-2 xl:grid-cols-3">
         {#each clubs.data as r (r.club)}
-          <li class="flex">
-            <a class="group flex w-full items-center gap-3.5 rounded-xl border border-line bg-surface px-4 py-4 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md"
-              href={href("club", enc(r.club), seasonSlug(label))}>
-              <Logo club={r.c} size={48} />
-              <span class="min-w-0 flex-1">
-                <span class="block text-[0.95rem] font-semibold leading-snug text-balance group-hover:text-accent">{clubName(r.c)}</span>
-                <span class="mt-1 block text-sm text-muted">{#if r.players}{r.players} {t("playersN")}{:else}<Badge kind="warn">{r.known_gap_reason ? t("gap") : t("unresolved")}</Badge>{/if}</span>
-              </span>
+          <li class="border-b border-line/40">
+            <a class="row h-full" href={href("club", enc(r.club), seasonSlug(label))}>
+              <Logo club={r.c} size={32} />
+              <span class="min-w-0 flex-1 truncate font-semibold">{clubName(r.c)}</span>
+              {#if !r.players}<Badge kind="warn">{r.known_gap_reason ? t("gap") : t("unresolved")}</Badge>{/if}
+              <span class="shrink-0 text-muted" aria-hidden="true">›</span>
             </a>
           </li>
         {/each}
