@@ -9,9 +9,13 @@
   import Results from "../components/Results.svelte";
   import Spinner from "../components/Spinner.svelte";
   import WikiButton from "../components/WikiButton.svelte";
+  import CompHeader from "../components/CompHeader.svelte";
+  import SeasonStepper from "../components/SeasonStepper.svelte";
   import { wikiUrl } from "../lib/format";
 
   let { code }: { code: string } = $props();
+  let picked = $state<string | null>(null);
+  let seasons = $state<string[]>([]);
   const meta = resource(async () => {
     const c = code;
     const named = app.has.match_competition;
@@ -28,17 +32,13 @@
 {:else if !meta.data || !meta.data.n}
   <p class="text-warn">{t("compNotFound")}</p>
 {:else}
-  <header class="flex items-center gap-4">
-    {#if meta.data.logo}
-      <span class="block size-16 shrink-0 overflow-hidden rounded-xl border border-line bg-white p-1.5 sm:size-20"><img class="size-full object-contain" src={meta.data.logo as string} alt="" /></span>
-    {:else}
-      <span class="grid size-16 shrink-0 place-items-center rounded-xl border border-line bg-accent-soft text-accent sm:size-20"><Icon name={NATIONAL[code]?.icon ?? "list"} size={34} /></span>
-    {/if}
-    <div class="min-w-0">
-      <h1 class="text-3xl font-extrabold leading-none tracking-tight text-balance sm:text-4xl lg:text-5xl">{title}</h1>
-      <p class="mt-2 text-sm text-muted">{meta.data.first}{meta.data.first !== meta.data.last ? ` – ${meta.data.last}` : ""}, {(meta.data.n as number).toLocaleString(app.lang)} {t("matchesN")}</p>
-    </div>
-  </header>
-  {#if meta.data.wiki}<div class="mt-4"><WikiButton urls={{ en: wikiUrl("en", meta.data.wiki as string) }} kind="wikiPlayer" /></div>{/if}
-  <Results {code} {national} />
+  <CompHeader {title} logo={(meta.data.logo as string | null) ?? null}>
+    {#snippet fallback()}<span class="text-accent"><Icon name={NATIONAL[code]?.icon ?? "list"} size={32} /></span>{/snippet}
+    {#snippet sub()}<span>{meta.data!.first}{meta.data!.first !== meta.data!.last ? ` – ${meta.data!.last}` : ""}, {(meta.data!.n as number).toLocaleString(app.lang)} {t("matchesN")}</span>{/snippet}
+    {#snippet actions()}
+      {#if seasons.length}<SeasonStepper {seasons} value={picked ?? seasons[0]} onselect={(s) => (picked = s)} />{/if}
+      {#if meta.data!.wiki}<WikiButton compact urls={{ en: wikiUrl("en", meta.data!.wiki as string) }} kind="wikiPlayer" />{/if}
+    {/snippet}
+  </CompHeader>
+  <Results {code} {national} stepper={false} bind:picked bind:seasonList={seasons} />
 {/if}

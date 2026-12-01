@@ -9,6 +9,8 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- Competition pages: a single compact header card (logo, title, season, follow, views), like the player page.
+- Cups: a knockout bracket (two halves meeting in the final, champion and third place in the middle) opens the results of the World Cup, Euro, Champions League and other cups.
 - League page: table and, when every goal has a scorer, top scorers come before the list of clubs.
 - Players list opens on the five big championships and priority clubs.
 - Club page: league named as in the app, the GPS line is gone. Birth country in the app's language.

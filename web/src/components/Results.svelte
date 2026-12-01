@@ -9,13 +9,14 @@
   import Icon from "./Icon.svelte";
   import Logo from "./Logo.svelte";
   import SeasonStepper from "./SeasonStepper.svelte";
+  import Bracket, { type Round } from "./Bracket.svelte";
   import Spinner from "./Spinner.svelte";
 
-  let { code, national = false }: { code: string; national?: boolean } = $props();
+  // `picked` et `seasonList` : la page qui porte le choix de saison dans son en-tête les lie, et le sélecteur d'ici disparaît (`stepper={false}`).
+  let { code, national = false, stepper = true, picked = $bindable(null), seasonList = $bindable([]) }: { code: string; national?: boolean; stepper?: boolean; picked?: string | null; seasonList?: string[] } = $props();
 
   const seasons = resource(async () =>
     (await q(`SELECT DISTINCT season FROM match WHERE competition = ? ORDER BY season DESC`, [code])).map((r) => r.season as string));
-  let picked = $state<string | null>(null);
   let stagePick = $state<string | null>(null);
   let roundPick = $state<string | null>(null);
   let showAll = $state(false);
@@ -26,7 +27,9 @@
     const on = railEl?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (railEl && on) railEl.scrollTo({ left: on.getBoundingClientRect().left - railEl.getBoundingClientRect().left + railEl.scrollLeft - (railEl.clientWidth - on.offsetWidth) / 2 });
   });
-  $effect(() => { code; picked = null; stagePick = null; roundPick = null; showAll = false; });
+  $effect(() => { code; picked = null; });
+  $effect(() => { code; picked; stagePick = null; roundPick = null; showAll = false; });      // autre saison : on revient au point d'arrivée
+  $effect(() => { seasonList = seasons.data ?? []; });
   const season = $derived(picked ?? seasons.data?.[0]);
 
   const matches = resource(async () => {
@@ -87,7 +90,7 @@
     for (const s of by.values()) s.table = isTable(s.matches);
     return [...by.values()];
   });
-  const STAGE_NAMES: [RegExp, string][] = [[/^league$/i, "stLeague"], [/^group( stage)?$/i, "stGroup"], [/^play-?offs?$/i, "stPlayoffs"], [/^round of 16$/i, "stR16"],
+  const STAGE_NAMES: [RegExp, string][] = [[/^league$/i, "stLeague"], [/^group( stage)?$/i, "stGroup"], [/^play-?offs?$/i, "stPlayoffs"], [/^round of 32$/i, "stR32"], [/^round of 16$/i, "stR16"], [/third|3rd/i, "stThird"],
     [/^quarter-?finals?$/i, "stQF"], [/^semi-?finals?$/i, "stSF"], [/^final$/i, "stFinal"]];
   const stageLabel = (key: string) => { const hit = STAGE_NAMES.find(([re]) => re.test(key)); return hit ? t(hit[1]) : key; };
 
@@ -180,14 +183,13 @@
 
   // Phase à élimination : les matchs d'une même paire d'équipes forment une confrontation (aller, retour), avec le score cumulé.
   type Side = { club: string | null; name: string; key: string };
-  type Tie = { id: string; a: Side; b: Side; legs: Row[]; played: number; ga: number; gb: number; winner: "a" | "b" | null; note: string };
-  const ties = $derived.by(() => {
-    if (!stage || stage.table) return [] as Tie[];
+  type Tie = { id: string; a: Side; b: Side; legs: Row[]; played: number; ga: number; gb: number; winner: "a" | "b" | null; note: string; pa: number | null; pb: number | null };
+  const buildTies = (ms: Row[]) => {
     const by = new Map<string, Tie>();
-    for (const m of stage.matches) {
+    for (const m of ms) {
       const h = teamKey(m.home_club, m.home_name), a = teamKey(m.away_club, m.away_name);
       const id = [h, a].sort().join("|");
-      const tie: Tie = by.get(id) ?? { id, a: { club: m.home_club, name: m.home_name, key: h }, b: { club: m.away_club, name: m.away_name, key: a }, legs: [], played: 0, ga: 0, gb: 0, winner: null, note: "" };
+      const tie: Tie = by.get(id) ?? { id, a: { club: m.home_club, name: m.home_name, key: h }, b: { club: m.away_club, name: m.away_name, key: a }, legs: [], played: 0, ga: 0, gb: 0, winner: null, note: "", pa: null, pb: null };
       tie.legs.push(m);
       by.set(id, tie);
     }
@@ -198,14 +200,27 @@
       for (const m of done) { const [x, y] = score(m); tie.ga += x; tie.gb += y; }
       let pens = "";
       const last = [...done].reverse().find((m) => m.pen_home != null);
-      if (last) { const flip = teamKey(last.home_club, last.home_name) !== tie.a.key; const [x, y] = flip ? [last.pen_away, last.pen_home] : [last.pen_home, last.pen_away]; pens = `${t("resPens")} ${x}–${y}`; if (tie.played === tie.legs.length) tie.winner = x > y ? "a" : y > x ? "b" : null; }
+      if (last) { const flip = teamKey(last.home_club, last.home_name) !== tie.a.key; const [x, y] = flip ? [last.pen_away, last.pen_home] : [last.pen_home, last.pen_away]; pens = `${t("resPens")} ${x}–${y}`; tie.pa = x; tie.pb = y; if (tie.played === tie.legs.length) tie.winner = x > y ? "a" : y > x ? "b" : null; }
       if (!tie.winner && tie.played === tie.legs.length) tie.winner = tie.ga > tie.gb ? "a" : tie.gb > tie.ga ? "b" : null;
       const legScores = tie.legs.map((m) => (m.ft_home == null ? "–" : score(m).join("–")));
       const legs = tie.legs.length === 1 ? "" : tie.legs.length === 2 ? `${t("resLeg1")} ${legScores[0]}, ${t("resLeg2")} ${legScores[1]}` : legScores.join(", ");
       tie.note = [legs, pens].filter(Boolean).join(", ");
     }
     return [...by.values()];
+  };
+  const ties = $derived(!stage || stage.table ? ([] as Tie[]) : buildTies(stage.matches));
+
+  // Tableau de la phase finale (coupes) : les tours à élimination directe, du plus large à la finale ; la petite finale à part.
+  const KNOCKOUT = [/^round of 64$/i, /^round of 32$/i, /^round of 16$/i, /^quarter-?finals?$/i, /^semi-?finals?$/i, /^final$/i];
+  const BRACKET = "__bracket";
+  const knockout = $derived.by(() => {
+    const rank = (key: string) => KNOCKOUT.findIndex((re) => re.test(key));
+    return stages.filter((s) => !s.table && rank(s.key) >= 0).sort((a, b) => rank(a.key) - rank(b.key));
   });
+  const rounds32 = $derived<Round[]>(knockout.length >= 2 ? knockout.map((s) => ({ key: s.key, label: stageLabel(s.key), ties: buildTies(s.matches) })) : []);
+  const third = $derived.by(() => { const s = stages.find((x) => /third|3rd/i.test(x.key)); return s ? buildTies(s.matches)[0] ?? null : null; });
+  // On arrive sur le tableau dès que la phase finale est commencée ; un onglet choisi reprend la main.
+  const onBracket = $derived(rounds32.length > 0 && (stagePick === BRACKET || (!stagePick && knockout.some(played))));
   const shortDate = (d: unknown) => (d ? new Date(String(d)).toLocaleDateString(app.lang, { day: "numeric", month: "short" }) : "–");
 
   const extra = (m: Row) => [
@@ -301,7 +316,7 @@
 {:else if !seasons.data?.length}
   <p class="mt-6 text-muted">{t("resNone")}</p>
 {:else}
-  <div class="mt-5"><SeasonStepper seasons={seasons.data} value={season!} onselect={(s) => { picked = s; stagePick = null; roundPick = null; showAll = false; }} /></div>
+  {#if stepper}<div class="mt-5"><SeasonStepper seasons={seasons.data} value={season!} onselect={(s) => (picked = s)} /></div>{/if}
 
   {#if matches.loading && !matches.data}
     <Spinner />
@@ -310,18 +325,24 @@
     {#if stages.length > 1}
       <div class="mt-6 border-b border-line">
         <div class="-mx-4 -mb-px flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden" role="tablist" aria-label={t("resStages")} bind:this={railEl}>
+          {#if rounds32.length}
+            <button type="button" role="tab" aria-selected={onBracket} onclick={() => { stagePick = BRACKET; roundPick = null; showAll = false; }}
+              class="shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-semibold transition {onBracket ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}">{t("resBracket")}</button>
+          {/if}
           {#each stages as s (s.key)}
-            <button type="button" role="tab" aria-selected={s.key === stage.key} onclick={() => { stagePick = s.key; roundPick = null; showAll = false; }}
-              class="shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-semibold transition {s.key === stage.key ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}">{stageLabel(s.key)}</button>
+            <button type="button" role="tab" aria-selected={!onBracket && s.key === stage.key} onclick={() => { stagePick = s.key; roundPick = null; showAll = false; }}
+              class="shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-semibold transition {!onBracket && s.key === stage.key ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}">{stageLabel(s.key)}</button>
           {/each}
         </div>
       </div>
     {/if}
-    {#if stepped}
+    {#if stepped && !onBracket}
       <div class="mt-3">{@render roundNav()}</div>
     {/if}
 
-    {#if stage.table}
+    {#if onBracket}
+      <div class="mt-5"><Bracket rounds={rounds32} {third} {national} /></div>
+    {:else if stage.table}
       <div class="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-6 {tables.length ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-w-4xl xl:max-w-none' : 'max-w-3xl'}">
         {#if tables.length}
           <section aria-labelledby="res-table">

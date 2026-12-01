@@ -9,6 +9,8 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Pages de compétition : un en-tête compact en une seule carte (logo, titre, saison, suivre, vues), comme la fiche joueur.
+- Coupes : un tableau de phase finale (deux moitiés qui se rejoignent en finale, champion et petite finale au centre) ouvre les résultats de la Coupe du monde, de l'Euro, de la Ligue des champions et des autres coupes.
 - Page d'un championnat : classement et, quand chaque but a un buteur, meilleurs buteurs passent avant la liste des clubs.
 - La liste des joueurs s'ouvre sur les cinq grands championnats et les clubs prioritaires.
 - Fiche club : championnat nommé comme dans l'application, ligne GPS retirée. Pays de naissance dans la langue de l'application.

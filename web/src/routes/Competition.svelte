@@ -7,7 +7,7 @@
   import Flag from "../components/Flag.svelte";
   import FollowButton from "../components/FollowButton.svelte";
   import Logo from "../components/Logo.svelte";
-  import Segmented from "../components/Segmented.svelte";
+  import CompHeader from "../components/CompHeader.svelte";
   import SeasonStepper from "../components/SeasonStepper.svelte";
   import Spinner from "../components/Spinner.svelte";
   import Trophy from "../components/Trophy.svelte";
@@ -17,6 +17,8 @@
 
   let { code, slug }: { code: string; slug?: string } = $props();
   import Results from "../components/Results.svelte";
+  let resPicked = $state<string | null>(null);
+  let resSeasons = $state<string[]>([]);
   let chosen = $state<"season" | "honours" | "results" | null>(null);       // l'onglet que la personne a choisi ; sans choix, on arrive sur le premier onglet disponible (la saison)
   const hasMatches = resource(async () => (app.has.match ? ((await q(`SELECT count(*) AS n FROM match WHERE competition = ?`, [code]))[0]?.n as number) > 0 : false));
   $effect(() => { code; chosen = null; });
@@ -70,30 +72,28 @@
 {#if !comp}
   <p class="text-warn">{t("compNotFound")}</p>
 {:else}
-  <header class="flex items-center gap-4 sm:gap-5">
-    {#if comp.logo_url}
-      <span class="block size-16 shrink-0 overflow-hidden rounded-xl border border-line bg-white p-1.5 sm:size-20"><img class="size-full object-contain" src={comp.logo_url} alt="" /></span>
-    {:else}
-      <span class="grid size-16 shrink-0 place-items-center rounded-xl border border-line bg-accent-soft sm:size-20"><Flag code={country.flag} label={country.name} size={44} /></span>
-    {/if}
-    <div class="min-w-0">
-      <h1 class="text-3xl font-extrabold leading-none tracking-tight text-balance sm:text-4xl lg:text-5xl">{compName(code)}</h1>
-      <p class="mt-2 flex items-center gap-2 text-sm text-muted">{#if !isArea(comp.country_code)}<Flag code={country.flag} label={country.name} size={16} />{/if}<span>{country.name}{#if !isArea(comp.country_code)}, {t("divisionN")} {comp.level}{/if}</span></p>
-    </div>
-    <div class="ml-auto shrink-0 self-start"><FollowButton item={{ kind: "comp", id: code, label: compName(code), sub: country.name, path: `competition/${enc(code)}` }} compact /></div>
-  </header>
-
-  {#if views.length > 1}
-    <Segmented class="mt-6" label={t("compView")} idPrefix="cv" value={view} onselect={(v) => (chosen = v as typeof view)}
-      items={views.map((x) => ({ key: x as string, label: t(TAB_KEY[x]) }))} />
-  {/if}
+  <CompHeader title={compName(code)} logo={comp.logo_url as string | null}>
+    {#snippet fallback()}<Flag code={country.flag} label={country.name} size={36} />{/snippet}
+    {#snippet sub()}{#if !isArea(comp.country_code)}<Flag code={country.flag} label={country.name} size={16} />{/if}<span>{country.name}{#if !isArea(comp.country_code)}, {t("divisionN")} {comp.level}{/if}</span>{/snippet}
+    {#snippet actions()}
+      {#if view === "season" && seasons.data && label}<SeasonStepper seasons={seasons.data} value={label} onselect={(s) => (location.hash = href("competition", code, seasonSlug(s)))} />
+      {:else if view === "results" && resSeasons.length}<SeasonStepper seasons={resSeasons} value={resPicked ?? resSeasons[0]} onselect={(s) => (resPicked = s)} />{/if}
+      <FollowButton item={{ kind: "comp", id: code, label: compName(code), sub: country.name, path: `competition/${enc(code)}` }} compact />
+    {/snippet}
+    {#snippet tabs()}
+      <div class="flex" role="tablist" aria-label={t("compView")}>
+        {#each views as x (x)}
+          <button type="button" role="tab" aria-selected={view === x} onclick={() => (chosen = x)}
+            class="min-h-11 border-b-2 px-3.5 text-sm font-semibold transition {view === x ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}">{t(TAB_KEY[x])}</button>
+        {/each}
+      </div>
+    {/snippet}
+  </CompHeader>
 
   {#if seasons.loading && !seasons.data}
     <Spinner />
   {:else}
     {#if seasons.data && label && view === "season"}
-    <div class="mt-5"><SeasonStepper seasons={seasons.data} value={label} onselect={(s) => (location.hash = href("competition", code, seasonSlug(s)))} /></div>
-
     {#if winnersOfSeason.length}
       <p class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-accent-soft px-4 py-3">
         <span class="flex items-center gap-1.5 text-sm font-semibold text-accent"><Trophy size={18} />{t("honoursWinner")} {label}</span>
@@ -124,7 +124,7 @@
     {/if}
     {/if}
 
-    {#if view === "results"}<Results {code} />{/if}
+    {#if view === "results"}<Results {code} stepper={false} bind:picked={resPicked} bind:seasonList={resSeasons} />{/if}
 
     {#if view === "honours" && winners.data?.length}
       <section class="mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" aria-label={t("honours")}>
