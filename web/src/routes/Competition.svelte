@@ -19,6 +19,10 @@
   import Results from "../components/Results.svelte";
   let resPicked = $state<string | null>(null);
   let resSeasons = $state<string[]>([]);
+  // Palmarès par saison : en cartes d'écussons ou en liste, au choix (mémorisé dans le navigateur).
+  const VIEW_KEY = "openfootballbase.honoursView";
+  let honoursView = $state<"cards" | "list">((() => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "cards"; } catch { return "cards"; } })());
+  const setHonoursView = (v: "cards" | "list") => { honoursView = v; try { localStorage.setItem(VIEW_KEY, v); } catch { /* stockage indisponible */ } };
   let chosen = $state<"season" | "honours" | "results" | null>(null);       // l'onglet que la personne a choisi ; sans choix, on arrive sur le premier onglet disponible (la saison)
   const hasMatches = resource(async () => (app.has.match ? ((await q(`SELECT count(*) AS n FROM match WHERE competition = ?`, [code]))[0]?.n as number) > 0 : false));
   $effect(() => { code; chosen = null; });
@@ -55,6 +59,8 @@
   // Calculé, pas mémorisé : les onglets apparaissent au fil des chargements (les résultats peuvent arriver avant la liste des saisons), et un choix par défaut figé tôt restait sur « Résultats ».
   const view = $derived(chosen && views.includes(chosen) ? chosen : (views[0] ?? "season"));
   const seasonName = (y: number) => (YEAR_ONLY.has(code) ? String(y) : seasons.data?.find((s) => startYear(s) === y) ?? `${y}/${String(y + 1).slice(2)}`);
+  /** Année du sacre : « 2025/26 » est gagnée en 2026. */
+  const wonIn = (y: number) => (seasonName(y).includes("/") ? y + 1 : y);
   const winnersOfSeason = $derived(label ? (winners.data ?? []).filter((w) => w.season_start === startYear(label)) : []);
   /** Clubs les plus titrés : nombre de saisons gagnées (une seule fois par saison), puis la plus récente. */
   const ranking = $derived.by(() => {
@@ -152,19 +158,43 @@
             </ol>
           </div>
         </div>
-        <div>
-          <h2 class="mb-2 text-xl font-bold">{t("honoursBySeason")}</h2>
-          <div class="card px-4 py-1">
-            <ul class="max-h-[32rem] divide-y divide-line/40 overflow-y-auto pr-1">
+        <div class="min-w-0">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xl font-bold">{t("honoursBySeason")}</h2>
+            <div class="inline-flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label={t("viewMode")}>
+              {#each [["cards", "honoursCards"], ["list", "listMode"]] as [v, k]}
+                <button type="button" class="min-h-9 rounded-md px-3 text-sm font-medium transition {honoursView === v ? 'bg-accent text-accent-fg' : 'text-muted hover:text-fg'}"
+                  aria-pressed={honoursView === v} onclick={() => setHonoursView(v as "cards" | "list")}>{t(k)}</button>
+              {/each}
+            </div>
+          </div>
+          {#if honoursView === "cards"}
+            <!-- Une carte par saison, l'écusson du vainqueur et l'année du sacre ; fond blanc dans les deux thèmes (écussons noirs). -->
+            <ul class="grid grid-cols-4 gap-2 sm:grid-cols-6">
               {#each winners.data as w (w.season_start + w.winner_qid)}
-                <li class="flex items-center gap-3 py-3 {winnersOfSeason.includes(w) ? 'font-semibold' : ''}">
+                {@const name = w.c ? clubName(w.c) : (w.winner_name as string)}
+                <li>
+                  <svelte:element this={w.club ? "a" : "div"} href={w.club ? href("club", enc(w.club)) : undefined} title="{seasonName(w.season_start)}, {name}" aria-label="{seasonName(w.season_start)}, {name}"
+                    class="grid h-full justify-items-center gap-1.5 rounded-xl border border-line bg-white p-2 text-center no-underline {w.club ? 'transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md motion-reduce:transition-none' : ''}">
+                    <span class="grid h-11 place-items-center" aria-hidden="true">
+                      {#if w.c}<Logo club={w.c} size={40} />{:else}<span class="line-clamp-2 text-xs font-semibold leading-tight text-black">{name}</span>{/if}
+                    </span>
+                    <span class="text-xs font-bold tabular-nums text-black" aria-hidden="true">{wonIn(w.season_start)}</span>
+                  </svelte:element>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <ul class="card divide-y divide-line/40 overflow-hidden">
+              {#each winners.data as w (w.season_start + w.winner_qid)}
+                <li class="flex min-h-12 items-center gap-3 px-4 py-2 {winnersOfSeason.includes(w) ? 'font-semibold' : ''}">
                   {#if hasSeasons}<a class="w-16 shrink-0 text-sm tabular-nums text-muted no-underline hover:text-accent" href={href("competition", code, seasonSlug(seasonName(w.season_start)))} onclick={() => (chosen = "season")}>{seasonName(w.season_start)}</a>{:else}<span class="w-16 shrink-0 text-sm tabular-nums text-muted">{seasonName(w.season_start)}</span>{/if}
                   {#if w.c}<Logo club={w.c} size={26} />{:else}<span class="size-[26px] shrink-0"></span>{/if}
                   <span class="min-w-0 flex-1 truncate">{#if w.club}<a class="no-underline hover:text-accent" href={href("club", enc(w.club))}>{clubName(w.c)}</a>{:else}{w.winner_name}{/if}</span>
                 </li>
               {/each}
             </ul>
-          </div>
+          {/if}
           <p class="mt-2 text-xs text-muted">{t("honoursSource")}</p>
         </div>
       </section>
