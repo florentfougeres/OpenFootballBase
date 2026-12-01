@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- France national team: a new section (sidebar, More menu and France's country page) with every match since 2000, goalscorers and players, caps and goals per player, gathering squads since 2011, the head coach of each match and the record by year, opponent and head coach (needs the next data release).
 - Maps: a tab left open across a site update reloads itself instead of saying the map could not load, and a failed load is retried on the next map.
 - Player and coach pages: the photo credit sits at the bottom of the page, and external links are under the Follow and Wikipedia buttons.
 - Each World Cup and Euro shows its own logo (needs the next data release); match counts and headings repeating the chosen season or stage are gone.

@@ -26,6 +26,7 @@
   import Players from "./routes/Players.svelte";
   import Explore from "./routes/Explore.svelte";
   import Follows from "./routes/Follows.svelte";
+  import Selection from "./routes/Selection.svelte";
   import Settings from "./routes/Settings.svelte";
   import Lineup from "./routes/Lineup.svelte";
   import More from "./routes/More.svelte";
@@ -44,6 +45,7 @@
       case "lineup": return t("lineupTitle");
       case "more": return t("more");
       case "settings": return t("settings");
+      case "selection": return t("selTitle");
       case "clubs": return t("clubs");
       case "players": return t("players");
       case "competitions": return t("allComps");
@@ -98,6 +100,8 @@
         <Lineup />
       {:else if head === "follows"}
         <Follows />
+      {:else if head === "selection"}
+        <Selection />
       {:else if head === "settings"}
         <Settings />
       {:else if head === "clubs"}

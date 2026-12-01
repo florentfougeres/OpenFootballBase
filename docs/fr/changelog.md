@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Équipe de France : une nouvelle section (barre latérale, menu Plus et page du pays) avec tous les matchs depuis 2000, buteurs et joueurs, sélections et buts par joueur, listes des rassemblements depuis 2011, le sélectionneur de chaque match et le bilan par année, par adversaire et par sélectionneur (avec la prochaine release de données).
 - Cartes : un onglet resté ouvert pendant une mise à jour du site se recharge tout seul au lieu d'annoncer que la carte n'a pas pu se charger, et un échec de chargement est retenté à la carte suivante.
 - Fiches joueur et entraîneur : le crédit de la photo est en bas de page, et les liens externes sont sous les boutons Suivre et Wikipédia.
 - Chaque Coupe du monde et chaque Euro affiche son logo (avec la prochaine release de données) ; le nombre de matchs et les titres répétant la saison ou la phase choisie ont disparu.
