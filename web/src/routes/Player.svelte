@@ -220,8 +220,14 @@
         {/if}
         {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate">{d.profile.full_name}</p>{/if}
       </div>
-      <!-- Téléphone : deux icônes de 44 px (Suivre, Wikipédia) ; grand écran : boutons avec libellé. -->
-      <div class="flex items-center gap-2 max-sm:w-full sm:self-start"><FollowButton compact={isPhone} item={{ kind: "player", id: key, label: d.p.name, sub: natLabel, path: `player/${enc(key)}` }} /><WikiButton compact={isPhone} urls={d.urls} kind="wikiPlayer" /></div>
+      <!-- Téléphone : deux icônes de 44 px (Suivre, Wikipédia) ; grand écran : boutons avec libellé. Les liens externes sont dessous : pas de bandeau à eux. -->
+      <div class="flex flex-col gap-1 max-sm:w-full sm:items-end sm:self-start">
+        <div class="flex items-center gap-2"><FollowButton compact={isPhone} item={{ kind: "player", id: key, label: d.p.name, sub: natLabel, path: `player/${enc(key)}` }} /><WikiButton compact={isPhone} urls={d.urls} kind="wikiPlayer" /></div>
+        {#if d.external.length}
+          <p class="flex flex-wrap items-center gap-x-4 text-sm"><span class="sr-only">{t("externalIds")}</span>
+            {#each d.external as [label, url] (label)}<a class="link inline-flex min-h-10 items-center gap-1" href={url} target="_blank" rel="noopener">{label}<span aria-hidden="true">↗</span></a>{/each}</p>
+        {/if}
+      </div>
     </div>
     {#if facts.length}
       <dl class="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line/60 px-4 py-5 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] sm:px-6">
@@ -233,13 +239,6 @@
           </div>
         {/each}
       </dl>
-    {/if}
-    {#if d.external.length}
-      <p class="flex flex-wrap items-center gap-x-4 border-t border-line/60 px-4 py-1 text-sm sm:px-6"><span class="text-muted">{t("externalIds")}</span>
-        {#each d.external as [label, url] (label)}<a class="link inline-flex min-h-10 items-center gap-1" href={url} target="_blank" rel="noopener">{label}<span aria-hidden="true">↗</span></a>{/each}</p>
-    {/if}
-    {#if d.profile?.photo_url && !photoFailed}
-      <p class="border-t border-line/60 px-4 py-2 text-[0.7rem] text-muted sm:px-6"><a class="link" href={d.profile.photo_page} target="_blank" rel="noopener">{t("photoBy")} : {d.profile.photo_author || "Wikipedia / Commons"}{d.profile.photo_license ? `, ${d.profile.photo_license}` : ""}</a></p>
     {/if}
   </header>
 
@@ -325,8 +324,8 @@
   {/if}
 
   {#if d.profile?.photo_url && !photoFailed}
-    <!-- Crédit de la photo : sous la photo sur grand écran, ici sur téléphone (la vignette de l'en-tête est trop petite pour le porter). -->
-    <p class="mt-4 text-[0.7rem] leading-snug text-muted sm:hidden">
+    <!-- Crédit de la photo (exigé par sa licence) : en bas de page, avec les sources, hors de l'en-tête. -->
+    <p class="mt-6 text-[0.7rem] leading-snug text-muted">
       <a class="link" href={d.profile.photo_page} target="_blank" rel="noopener">{t("photoBy")} : {d.profile.photo_author || "Wikipedia / Commons"}{d.profile.photo_license ? `, ${d.profile.photo_license}` : ""}</a>
     </p>
   {/if}

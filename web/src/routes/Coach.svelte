@@ -90,7 +90,6 @@
       {#if d.career.length}<div><dt class="eyebrow">{t("coachAlsoPlayer")}</dt><dd class="mt-0.5 font-medium"><a class="link" href={href("player", enc(qid))}>{t("coachPlayerPage")}</a></dd></div>{/if}
     </dl>
     <div class="mt-4"><WikiButton urls={d.urls} kind="wikiPlayer" fallbackKey="wikiLocalOnly" /></div>
-    {#if d.profile?.photo_url && !photoFailed}<p class="mt-3 text-[0.7rem] text-muted"><a class="link" href={d.profile.photo_page} target="_blank" rel="noopener">{t("photoBy")} : {d.profile.photo_author || "Wikipedia / Commons"}{d.profile.photo_license ? `, ${d.profile.photo_license}` : ""}</a></p>{/if}
   </header>
 
   <div class="mt-8 grid gap-8 lg:grid-cols-2 lg:items-start">
@@ -116,4 +115,6 @@
       </section>
     {/if}
   </div>
+
+  {#if d.profile?.photo_url && !photoFailed}<p class="mt-6 text-[0.7rem] text-muted"><a class="link" href={d.profile.photo_page} target="_blank" rel="noopener">{t("photoBy")} : {d.profile.photo_author || "Wikipedia / Commons"}{d.profile.photo_license ? `, ${d.profile.photo_license}` : ""}</a></p>{/if}
 {/if}

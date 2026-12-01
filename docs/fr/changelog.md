@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Fiches joueur et entraîneur : le crédit de la photo est en bas de page, et les liens externes sont sous les boutons Suivre et Wikipédia.
 - Chaque Coupe du monde et chaque Euro affiche son logo (avec la prochaine release de données) ; le nombre de matchs et les titres répétant la saison ou la phase choisie ont disparu.
 - Les pages de tournoi sont découpées en onglets : Résultats, Statistiques (chiffres de l'édition et buteurs) et Effectifs. Les affluences ne sont plus affichées.
 - Les effectifs des Coupes du monde et des Euros ont leur onglet : une sélection à la fois, rangée par poste, avec l'âge, les sélections et le club.

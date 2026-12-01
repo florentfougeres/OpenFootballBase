@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- Player and coach pages: the photo credit sits at the bottom of the page, and external links are under the Follow and Wikipedia buttons.
 - Each World Cup and Euro shows its own logo (needs the next data release); match counts and headings repeating the chosen season or stage are gone.
 - Tournament pages are split into tabs: Results, Statistics (edition figures and top scorers) and Squads. Attendances are no longer shown.
 - World Cup and Euro squads have their own tab, one team at a time, grouped by position with age, caps and club.
