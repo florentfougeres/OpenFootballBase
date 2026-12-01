@@ -20,7 +20,7 @@ export function loadMapLibre(): Promise<any> {
     const maplibre = (ml as any).default ?? ml;
     maplibre.setWorkerUrl(URL.createObjectURL(new Blob([(worker as any).default], { type: "text/javascript" })));
     return maplibre;
-  })());
+  })().catch((e) => { loading = null; throw e; }));        // un échec (réseau) ne reste pas en mémoire : la carte suivante réessaie
 }
 
 /** Appelle `onChange` quand le thème change (réglage de l'app ou du système) ; renvoie de quoi se désabonner. */

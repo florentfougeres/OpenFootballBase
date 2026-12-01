@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Cartes : un onglet resté ouvert pendant une mise à jour du site se recharge tout seul au lieu d'annoncer que la carte n'a pas pu se charger, et un échec de chargement est retenté à la carte suivante.
 - Fiches joueur et entraîneur : le crédit de la photo est en bas de page, et les liens externes sont sous les boutons Suivre et Wikipédia.
 - Chaque Coupe du monde et chaque Euro affiche son logo (avec la prochaine release de données) ; le nombre de matchs et les titres répétant la saison ou la phase choisie ont disparu.
 - Les pages de tournoi sont découpées en onglets : Résultats, Statistiques (chiffres de l'édition et buteurs) et Effectifs. Les affluences ne sont plus affichées.
