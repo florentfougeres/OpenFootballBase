@@ -45,11 +45,19 @@
       for (const m of ms) { add(m.home_club, m.home_name, m.ft_home as number, m.ft_away as number); add(m.away_club, m.away_name, m.ft_away as number, m.ft_home as number); }
       table = [...by.values()].sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf);
     }
-    // Buteurs du club cette saison (tous matchs enregistrés, sans les buts contre son camp).
-    const scorers = sea && app.has.match_goal
-      ? await q(`SELECT any_value(g.player_name) AS name, any_value(g.player_qid) AS qid, count(*) AS n FROM match_goal g JOIN match m ON m.match_id = g.match_id
-                 WHERE m.season = ? AND g.kind <> 'own_goal' AND ((g.side = 'home' AND m.home_club = ?) OR (g.side = 'away' AND m.away_club = ?))
-                 GROUP BY COALESCE(g.player_qid, g.player_name) ORDER BY n DESC, name LIMIT 5`, [sea, title, title]) : [];
+    // Buteurs du club, championnat seul (les autres compétitions ne sont pas toutes enregistrées), et seulement si chacun de ses buts y a un buteur :
+    // un match passé sans score ou un but sans nom fausserait le classement, on ne l'affiche pas.
+    let scorers: Row[] = [];
+    if (code && sea && app.has.match_goal) {
+      const [gap] = await q(`WITH ms AS (SELECT match_id, CASE WHEN home_club = ? THEN 'home' ELSE 'away' END AS side, CASE WHEN home_club = ? THEN ft_home ELSE ft_away END AS goals
+                                    FROM match WHERE competition = ? AND season = ? AND (home_club = ? OR away_club = ?) AND (ft_home IS NOT NULL OR match_date < ?)),
+                             g AS (SELECT match_id, side, count(*) AS n FROM match_goal GROUP BY ALL)
+                             SELECT count(*) AS n FROM ms LEFT JOIN g USING (match_id, side) WHERE ms.goals IS NULL OR ms.goals <> COALESCE(g.n, 0)`,
+                            [title, title, code, sea, title, title, today]);
+      if (!Number(gap.n)) scorers = await q(`SELECT any_value(g.player_name) AS name, any_value(g.player_qid) AS qid, count(*) AS n FROM match_goal g JOIN match m ON m.match_id = g.match_id
+                 WHERE m.competition = ? AND m.season = ? AND g.kind <> 'own_goal' AND ((g.side = 'home' AND m.home_club = ?) OR (g.side = 'away' AND m.away_club = ?))
+                 GROUP BY COALESCE(g.player_qid, g.player_name) ORDER BY n DESC, name LIMIT 5`, [code, sea, title, title]);
+    }
     // Bilan de chaque entraîneur : les matchs enregistrés pendant son mandat.
     const tenures = app.has.coach ? await q(`SELECT coach_qid, coach_name, CAST(start_date AS VARCHAR) AS s, CAST(end_date AS VARCHAR) AS e FROM coach WHERE club = ? AND start_date IS NOT NULL ORDER BY start_date DESC`, [title]) : [];
     const coaches = tenures.map((c) => {
@@ -122,7 +130,7 @@
 
     {#if d.scorers.length}
       <section class="{card}" aria-labelledby="ov-scorers">
-        <h2 id="ov-scorers" class={head}>{t("ovScorers")} <span class="text-sm font-semibold text-muted">{season}</span></h2>
+        <h2 id="ov-scorers" class={head}>{t("ovScorers")} <span class="text-sm font-semibold text-muted">{compName(comp!)} {season}</span></h2>
         <ol class="divide-y divide-line/40">
           {#each d.scorers as s, i (s.qid ?? s.name)}
             <li class="grid min-h-11 grid-cols-[1.5rem_1fr_auto] items-center gap-3 text-sm">

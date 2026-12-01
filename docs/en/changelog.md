@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- Club top scorers: league only, named, and shown only when every goal of the club's league matches has a scorer (Juventus' list looked like all competitions but had no Europa League goals).
 - Home on desktop: smaller featured club cards, all on one row.
 - A club's coach list keeps a coach's earlier spells even when a later one is already listed.
 - The "Last known club" mention is gone from player pages.
