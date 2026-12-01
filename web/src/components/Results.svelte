@@ -53,6 +53,7 @@
   const parseRound = (r: string): RoundInfo => {
     let m = /^(.+?), Matchday (\d+)$/.exec(r);
     if (m) return { stage: m[1], no: Number(m[2]) };
+    if (r === "Matchday") return { stage: "", no: null };          // match de poule sans numéro de journée (le groupe nomme la phase)
     m = /^[▪•]?\s*Matchday (\d+)$/.exec(r) ?? /^(\d+)\. Round$/.exec(r);
     if (m) return { stage: "", no: Number(m[1]) };
     if (/^Group [A-Z0-9]+$/.test(r)) return { stage: "Group", no: null };
@@ -90,9 +91,17 @@
     for (const s of by.values()) s.table = isTable(s.matches);
     return [...by.values()];
   });
-  const STAGE_NAMES: [RegExp, string][] = [[/^league$/i, "stLeague"], [/^group( stage)?$/i, "stGroup"], [/^play-?offs?$/i, "stPlayoffs"], [/^round of 32$/i, "stR32"], [/^round of 16$/i, "stR16"], [/third|3rd/i, "stThird"],
+  const STAGE_NAMES: [RegExp, string][] = [[/^league$/i, "stLeague"], [/^group( stage)?$/i, "stGroup"], [/^play-?offs?$/i, "stPlayoffs"], [/^round of 32$/i, "stR32"], [/^round of 16$/i, "stR16"], [/third.place|3rd/i, "stThird"], [/^preliminary/i, "stPrelim"], [/^qualifying/i, "stQualif"],
     [/^quarter-?finals?$/i, "stQF"], [/^semi-?finals?$/i, "stSF"], [/^final$/i, "stFinal"]];
-  const stageLabel = (key: string) => { const hit = STAGE_NAMES.find(([re]) => re.test(key)); return hit ? t(hit[1]) : key; };
+  /** Tours numérotés des coupes : « Third round », « Third round proper », « Round 7 ». */
+  const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
+  const stageLabel = (key: string) => {
+    const hit = STAGE_NAMES.find(([re]) => re.test(key));
+    if (hit) return t(hit[1]);
+    const nth = /^(\w+) round/i.exec(key), num = /^round (\d+)$/i.exec(key);
+    const n = nth ? ORDINALS.indexOf(nth[1].toLowerCase()) + 1 : Number(num?.[1] ?? 0);
+    return n ? `${t("stRound")} ${n}` : key;
+  };
 
   /** Par défaut : la dernière phase dont un match est joué (sinon la première). */
   const stage = $derived.by(() => {
@@ -244,7 +253,7 @@
     return stages.filter((s) => !s.table && rank(s.key) >= 0).sort((a, b) => rank(a.key) - rank(b.key));
   });
   const rounds32 = $derived<Round[]>(knockout.length >= 2 ? knockout.map((s) => ({ key: s.key, label: stageLabel(s.key), ties: buildTies(s.matches) })) : []);
-  const third = $derived.by(() => { const s = stages.find((x) => /third|3rd/i.test(x.key)); return s ? buildTies(s.matches)[0] ?? null : null; });
+  const third = $derived.by(() => { const s = stages.find((x) => /third.place|3rd/i.test(x.key)); return s ? buildTies(s.matches)[0] ?? null : null; });
   // On arrive sur le tableau dès que la phase finale est commencée ; un onglet choisi reprend la main.
   const onBracket = $derived(rounds32.length > 0 && (stagePick === BRACKET || (!stagePick && knockout.some(played))));
   const shortDate = (d: unknown) => (d ? new Date(String(d)).toLocaleDateString(app.lang, { day: "numeric", month: "short" }) : "–");

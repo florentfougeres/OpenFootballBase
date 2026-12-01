@@ -9,6 +9,8 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- National cups are no longer labelled « Division 5 »; unnumbered group matches are named « Group stage ».
+- Tournament pages show each team's squad; cup rounds are named in the app's language.
 - National tournaments: group tables, match sheets (line-ups, cards, attendance, referee) and each edition's figures and top scorers.
 - Honours: winners of each season as crest cards (or a list), without a scrolling box inside the page.
 - Competition pages: a single compact header card (logo, title, season, follow, views), like the player page.

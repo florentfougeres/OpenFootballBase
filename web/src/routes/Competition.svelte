@@ -80,7 +80,7 @@
 {:else}
   <CompHeader title={compName(code)} logo={comp.logo_url as string | null}>
     {#snippet fallback()}<Flag code={country.flag} label={country.name} size={36} />{/snippet}
-    {#snippet sub()}{#if !isArea(comp.country_code)}<Flag code={country.flag} label={country.name} size={16} />{/if}<span>{country.name}{#if !isArea(comp.country_code)}, {t("divisionN")} {comp.level}{/if}</span>{/snippet}
+    {#snippet sub()}{#if !isArea(comp.country_code)}<Flag code={country.flag} label={country.name} size={16} />{/if}<span>{country.name}{#if !isArea(comp.country_code)}, {comp.level >= 5 ? t("cupKind") : `${t("divisionN")} ${comp.level}`}{/if}</span>{/snippet}
     {#snippet actions()}
       {#if view === "season" && seasons.data && label}<SeasonStepper seasons={seasons.data} value={label} onselect={(s) => (location.hash = href("competition", code, seasonSlug(s)))} />
       {:else if view === "results" && resSeasons.length}<SeasonStepper seasons={resSeasons} value={resPicked ?? resSeasons[0]} onselect={(s) => (resPicked = s)} />{/if}

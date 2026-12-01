@@ -11,6 +11,7 @@
   import WikiButton from "../components/WikiButton.svelte";
   import CompHeader from "../components/CompHeader.svelte";
   import SeasonStepper from "../components/SeasonStepper.svelte";
+  import TournamentSquads from "../components/TournamentSquads.svelte";
   import { wikiUrl } from "../lib/format";
 
   let { code }: { code: string } = $props();
@@ -41,4 +42,5 @@
     {/snippet}
   </CompHeader>
   <Results {code} {national} stepper={false} bind:picked bind:seasonList={seasons} />
+  {#if national && seasons.length}<TournamentSquads {code} season={picked ?? seasons[0]} />{/if}
 {/if}
