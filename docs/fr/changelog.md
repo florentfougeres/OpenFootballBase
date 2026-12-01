@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Filtre des nationalités d'un effectif : noms de pays dans la langue de l'application au lieu des codes bruts.
 - Les fiches joueur renvoient vers Transfermarkt et FBref (identifiants de Wikidata).
 - Frise de carrière : les passages dans un même club, équipe réserve comprise (Marseille B et Marseille), ne font qu'une barre.
 - Meilleurs buteurs d'un club : championnat seul, nommé, et affiché seulement quand chaque but des matchs de championnat du club a un buteur (la liste de la Juventus semblait couvrir toutes les compétitions mais n'avait aucun but de Ligue Europa).

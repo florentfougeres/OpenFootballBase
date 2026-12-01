@@ -3,7 +3,7 @@
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
   import { downloadCsv, RELEASES_URL } from "../lib/download";
-  import { compKind, titleYear, clubName, clubOf, commonsLogo, compName, countryName, fmtFounded, hostLang, seasonAge, wikiUrl } from "../lib/format";
+  import { compKind, titleYear, clubName, clubOf, commonsLogo, compName, countryName, fmtFounded, hostLang, natLabel, seasonAge, wikiUrl } from "../lib/format";
   import Trophy from "../components/Trophy.svelte";
   import CompLogo from "../components/CompLogo.svelte";
   import Badge from "../components/Badge.svelte";
@@ -184,12 +184,17 @@
       nats: new Set(known.map((r) => r.nat_flag)).size,
     };
   });
+  // La source écrit le pays comme elle veut (« ESP », « Bélgica ») : on regroupe par drapeau et on affiche le nom dans la langue de l'application.
+  const natKey = (r: any) => (r.nat_flag ?? r.nationality) as string | null;
   const natOptions = $derived.by(() => {
-    const m = new Map<string, { label: string; n: number }>();
-    for (const r of rows) if (r.nationality) m.set(r.nationality, { label: r.nationality, n: (m.get(r.nationality)?.n ?? 0) + 1 });
+    const m = new Map<string, { key: string; label: string; n: number }>();
+    for (const r of rows) {
+      const key = natKey(r);
+      if (key) m.set(key, { key, label: r.nat_flag ? natLabel(r.nat_flag, r.nationality) : r.nationality, n: (m.get(key)?.n ?? 0) + 1 });
+    }
     return [...m.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, app.lang));
   });
-  const shown = $derived(rows.filter((r) => (!fNat || r.nationality === fNat) && (!fLoan || r.stint === "loan_in")));
+  const shown = $derived(rows.filter((r) => (!fNat || natKey(r) === fNat) && (!fLoan || r.stint === "loan_in")));
   const hasLoans = $derived(rows.some((r) => r.stint === "loan_in"));
   const filtered = $derived(Boolean(fNat || fLoan));
 
@@ -312,7 +317,7 @@
             {#if natOptions.length > 1}
               <select class="h-9 min-w-0 rounded-xl border border-line bg-surface px-3 text-sm max-sm:hidden" bind:value={fNat} aria-label={t("sqFilterNat")}>
                 <option value="">{t("sqAllNats")}</option>
-                {#each natOptions as n (n.label)}<option value={n.label}>{n.label} ({n.n})</option>{/each}
+                {#each natOptions as n (n.key)}<option value={n.key}>{n.label} ({n.n})</option>{/each}
               </select>
             {/if}
             {#if hasLoans}
@@ -357,7 +362,7 @@
         <label class="grid gap-1.5 text-sm font-semibold">{t("sqFilterNat")}
           <select class="h-11 rounded-xl border border-line bg-bg px-3 text-base font-normal" bind:value={fNat}>
             <option value="">{t("sqAllNats")}</option>
-            {#each natOptions as n (n.label)}<option value={n.label}>{n.label} ({n.n})</option>{/each}
+            {#each natOptions as n (n.key)}<option value={n.key}>{n.label} ({n.n})</option>{/each}
           </select>
         </label>
       {/if}

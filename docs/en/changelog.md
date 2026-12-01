@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- Squad nationality filter: country names in the app's language instead of raw codes.
 - Player pages link to Transfermarkt and FBref (identifiers from Wikidata).
 - Career timeline: spells at the same club, reserve team included (Marseille B and Marseille), are one bar.
 - Club top scorers: league only, named, and shown only when every goal of the club's league matches has a scorer (Juventus' list looked like all competitions but had no Europa League goals).
