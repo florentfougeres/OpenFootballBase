@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Les phases de groupes se lisent poule par poule : on choisit la poule pour voir son classement et ses matchs, une ligne chacun, buteurs et feuille de match à la demande.
 - Les coupes nationales ne sont plus étiquetées « Division 5 » ; les matchs de poule sans numéro s'appellent « Phase de groupes ».
 - Les pages de tournoi montrent l'effectif de chaque sélection ; les tours des coupes sont nommés dans la langue de l'application.
 - Tournois de sélections : classements des poules, feuilles de match (compositions, cartons, affluence, arbitre), chiffres et meilleurs buteurs de chaque édition.

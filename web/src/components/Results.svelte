@@ -20,6 +20,8 @@
   let stagePick = $state<string | null>(null);
   let roundPick = $state<string | null>(null);
   let showAll = $state(false);
+  let groupPick = $state<string | null>(null);
+  let opened = $state<number[]>([]);                  // matchs dépliés dans la vue par poule
   let railEl = $state<HTMLElement | null>(null);
   // Sur petit écran le fil de phases défile : la phase choisie (ou ouverte par défaut) est ramenée au centre.
   $effect(() => {
@@ -113,9 +115,32 @@
   });
   const played = (s: Stage) => s.matches.some((m) => m.ft_home != null);
 
+  /** Les poules : les équipes qui se rencontrent forment des ensembles disjoints (la source n'en donne pas toujours le nom). Un championnat est un seul groupe. */
+  const groups = $derived.by(() => {
+    if (!stage?.table) return [] as { title: string; short: string; matches: Row[] }[];
+    const parent = new Map<string, string>();
+    const find = (x: string): string => { let r = x; while ((parent.get(r) ?? r) !== r) r = parent.get(r)!; parent.set(x, r); return r; };
+    for (const m of stage.matches) {
+      const h = teamKey(m.home_club, m.home_name), a = teamKey(m.away_club, m.away_name);
+      if (!parent.has(h)) parent.set(h, h);
+      if (!parent.has(a)) parent.set(a, a);
+      parent.set(find(h), find(a));
+    }
+    const by = new Map<string, Row[]>();
+    for (const m of stage.matches) { const root = find(teamKey(m.home_club, m.home_name)); by.set(root, [...(by.get(root) ?? []), m]); }
+    const many = by.size > 1;
+    return [...by.values()].map((ms, i) => {
+      const name = (ms.find((m) => m.group_name)?.group_name as string | undefined)?.replace(/^Group /, "") ?? String(i + 1);
+      return { title: many ? `${t("resGroup")} ${name}` : "", short: name, matches: ms };
+    }).sort((x, y) => x.short.localeCompare(y.short, undefined, { numeric: true }));
+  });
+  // Plusieurs poules : on en regarde une à la fois, son classement et ses matchs.
+  const grouped = $derived(groups.length > 1);
+  const group = $derived(grouped ? (groups.find((g) => g.short === groupPick) ?? groups[0]) : null);
+
   // Dans une phase en classement, des journées numérotées se parcourent avec le sélecteur (8 journées, pas tous les tours de la coupe).
   const stageRounds = $derived((stage?.rounds ?? []).filter((r) => info.get(r)?.no != null));
-  const stepped = $derived(!national && Boolean(stage?.table) && stageRounds.length > 1);       // en tournoi, les « journées » ne sont que des dates
+  const stepped = $derived(!national && !grouped && Boolean(stage?.table) && stageRounds.length > 1);       // en tournoi, les « journées » ne sont que des dates
   const round = $derived.by(() => {
     if (!stepped) return null;
     if (roundPick && stageRounds.includes(roundPick)) return roundPick;
@@ -129,10 +154,11 @@
   const LIST_CAP = 60;
   const shown = $derived.by(() => {
     if (!stage?.table) return [] as Row[];
+    if (group) return group.matches;
     const all = stepped ? stage.matches.filter((m) => m.round === round) : stage.matches;
     return showAll || all.length <= LIST_CAP ? all : all.slice(-LIST_CAP);
   });
-  const hiddenCount = $derived(stage?.table && !stepped ? stage.matches.length - shown.length : 0);
+  const hiddenCount = $derived(stage?.table && !stepped && !grouped ? stage.matches.length - shown.length : 0);
   /** Les matchs affichés regroupés par jour (le calendrier se lit par jour). */
   const days = $derived.by(() => {
     const by = new Map<string, Row[]>();
@@ -181,40 +207,22 @@
     .map((g) => `${nice(g.player_name as string)} ${g.minute ?? ""}'${g.kind === "penalty" ? ` (${t("resPenAbbr")})` : g.kind === "own_goal" ? ` (${t("resOgAbbr")})` : ""}`);
 
   type Line = { key: string; club: string | null; name: string; p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number; form: ("w" | "d" | "l")[] };
-  /** Un classement par groupe : dans une phase de groupes, les équipes qui se rencontrent forment des ensembles disjoints (la source n'en donne pas toujours le nom). Un championnat est un seul groupe. */
-  const tables = $derived.by(() => {
-    if (!stage?.table) return [] as { title: string; lines: Line[] }[];
-    const parent = new Map<string, string>();
-    const find = (x: string): string => { let r = x; while ((parent.get(r) ?? r) !== r) r = parent.get(r)!; parent.set(x, r); return r; };
-    for (const m of stage.matches) {
-      const h = teamKey(m.home_club, m.home_name), a = teamKey(m.away_club, m.away_name);
-      if (!parent.has(h)) parent.set(h, h);
-      if (!parent.has(a)) parent.set(a, a);
-      parent.set(find(h), find(a));
-    }
-    const groups = new Map<string, { title: string; by: Map<string, Line> }>();
-    for (const m of stage.matches) {                                    // dans l'ordre du calendrier : la forme est donc la fin de la liste
-      const root = find(teamKey(m.home_club, m.home_name));
-      const g = groups.get(root) ?? { title: "", by: new Map<string, Line>() };
-      if (!g.title && m.group_name) g.title = m.group_name as string;
-      groups.set(root, g);
+  const tables = $derived.by(() => (group ? [group] : groups).map((g) => {
+    const by = new Map<string, Line>();
+    for (const m of g.matches) {                                        // dans l'ordre du calendrier : la forme est donc la fin de la liste
       if (m.ft_home == null || (info.get((m.round as string) ?? "—")?.no ?? 0) > upto) continue;
       const add = (club: string | null, name: string, gf: number, ga: number) => {
         const key = teamKey(club, name);
-        const l = g.by.get(key) ?? { key, club, name, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
+        const l = by.get(key) ?? { key, club, name, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
         l.p++; l.gf += gf; l.ga += ga;
         if (gf > ga) { l.w++; l.pts += 3; l.form.push("w"); } else if (gf === ga) { l.d++; l.pts += 1; l.form.push("d"); } else { l.l++; l.form.push("l"); }
-        g.by.set(key, l);
+        by.set(key, l);
       };
       add(m.home_club, m.home_name, m.ft_home, m.ft_away);
       add(m.away_club, m.away_name, m.ft_away, m.ft_home);
     }
-    const many = groups.size > 1;
-    return [...groups.values()].map((g, i) => ({
-      title: many ? g.title.replace(/^Group /, `${t("resGroup")} `) || `${t("resGroup")} ${i + 1}` : "",
-      lines: [...g.by.values()].sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf || x.name.localeCompare(y.name)),
-    })).filter((g) => g.lines.length);
-  });
+    return { title: g.title, lines: [...by.values()].sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf || x.name.localeCompare(y.name)) };
+  }).filter((g) => g.lines.length));
 
   // Phase à élimination : les matchs d'une même paire d'équipes forment une confrontation (aller, retour), avec le score cumulé.
   type Side = { club: string | null; name: string; key: string };
@@ -322,20 +330,7 @@
   </div>
 {/snippet}
 
-{#snippet matchRow(m: Row)}
-  {@const home = scorers(m.match_id as number, "home")}
-  {@const away = scorers(m.match_id as number, "away")}
-  {@const sheet = sheets.data?.get(m.match_id as number)}
-  <li class="py-3">
-    <div class="grid grid-cols-[minmax(0,1fr)_3.75rem_minmax(0,1fr)] items-center gap-x-2 text-sm">
-      <span class="flex min-w-0 justify-end {won(m, 'home') ? 'font-bold' : ''}">{@render team(m.home_club, m.home_name, 22, true)}</span>
-      {#if m.ft_home != null}
-        <span class="display text-center text-lg font-extrabold tabular-nums">{m.ft_home} - {m.ft_away}</span>
-      {:else}
-        <span class="text-center text-sm font-semibold tabular-nums text-muted">{m.kickoff ?? "-"}</span>
-      {/if}
-      <span class="flex min-w-0 {won(m, 'away') ? 'font-bold' : ''}">{@render team(m.away_club, m.away_name)}</span>
-    </div>
+{#snippet goalList(home: string[], away: string[])}
     {#if home.length || away.length}
       <div class="mt-1.5 grid grid-cols-[minmax(0,1fr)_3.75rem_minmax(0,1fr)] gap-x-2 text-xs leading-relaxed text-muted">
         <ul class="text-right">{#each home as g}<li>{g}</li>{/each}</ul>
@@ -343,10 +338,9 @@
         <ul>{#each away as g}<li>{g}</li>{/each}</ul>
       </div>
     {/if}
-    {#if extra(m)}<p class="mt-1.5 text-center text-xs text-muted">{extra(m)}</p>{/if}
-    {#if sheet || m.attendance || m.ground}
-      <details class="mt-1.5 text-xs">
-        <summary class="flex min-h-9 cursor-pointer list-none items-center justify-center font-semibold text-accent [&::-webkit-details-marker]:hidden">{t("resSheet")}</summary>
+{/snippet}
+
+{#snippet sheetBody(m: Row, sheet: { lineup: Row[]; cards: Row[] } | undefined)}
         <p class="text-center text-muted">{[m.ground, m.attendance ? `${Number(m.attendance).toLocaleString(app.lang)} ${t("resSpectators")}` : "", m.referee ? `${t("resReferee")} ${m.referee}` : ""].filter(Boolean).join(", ")}</p>
         {#if sheet?.lineup.length}
           <div class="mt-2 grid grid-cols-2 gap-x-4">
@@ -370,7 +364,50 @@
             {/each}
           </div>
         {/if}
-      </details>
+{/snippet}
+
+<!-- `compact` : une ligne par match, buteurs et feuille de match dépliés à la demande. -->
+{#snippet matchRow(m: Row, compact = false)}
+  {@const id = m.match_id as number}
+  {@const home = scorers(id, "home")}
+  {@const away = scorers(id, "away")}
+  {@const sheet = sheets.data?.get(id)}
+  {@const hasSheet = Boolean(sheet || m.attendance || m.ground)}
+  {@const more = compact && Boolean(home.length || away.length || extra(m) || hasSheet)}
+  {@const open = opened.includes(id)}
+  <li class={compact ? "py-1.5" : "py-3"}>
+    <div class="flex items-center">
+      <div class="grid min-h-9 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_3.75rem_minmax(0,1fr)] items-center gap-x-2 text-sm">
+        <span class="flex min-w-0 justify-end {won(m, 'home') ? 'font-bold' : ''}">{@render team(m.home_club, m.home_name, 22, true)}</span>
+        {#if m.ft_home != null}
+          <span class="display text-center text-lg font-extrabold tabular-nums">{m.ft_home} - {m.ft_away}</span>
+        {:else}
+          <span class="text-center text-sm font-semibold tabular-nums text-muted">{m.kickoff ?? "-"}</span>
+        {/if}
+        <span class="flex min-w-0 {won(m, 'away') ? 'font-bold' : ''}">{@render team(m.away_club, m.away_name)}</span>
+      </div>
+      {#if more}
+        <button type="button" class="grid h-9 w-7 shrink-0 place-items-center rounded-lg text-lg text-muted transition hover:bg-surface-2 hover:text-fg" aria-expanded={open} aria-label={t("resSheet")}
+          onclick={() => (opened = open ? opened.filter((x) => x !== id) : [...opened, id])}><span class="transition-transform motion-reduce:transition-none {open ? '-rotate-90' : 'rotate-90'}" aria-hidden="true">›</span></button>
+      {:else if compact}
+        <span class="w-7 shrink-0"></span>
+      {/if}
+    </div>
+    {#if !compact || open}
+      <div class={compact ? "pr-7 pb-1.5" : ""}>
+        {@render goalList(home, away)}
+        {#if extra(m)}<p class="mt-1.5 text-center text-xs text-muted">{extra(m)}</p>{/if}
+        {#if hasSheet}
+          {#if compact}
+            <div class="mt-2 text-xs">{@render sheetBody(m, sheet)}</div>
+          {:else}
+            <details class="mt-1.5 text-xs">
+              <summary class="flex min-h-9 cursor-pointer list-none items-center justify-center font-semibold text-accent [&::-webkit-details-marker]:hidden">{t("resSheet")}</summary>
+              {@render sheetBody(m, sheet)}
+            </details>
+          {/if}
+        {/if}
+      </div>
     {/if}
   </li>
 {/snippet}
@@ -398,6 +435,15 @@
               class="shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-semibold transition {!onBracket && s.key === stage.key ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}">{stageLabel(s.key)}</button>
           {/each}
         </div>
+      </div>
+    {/if}
+    {#if grouped && !onBracket}
+      <div class="mt-4 grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2" role="group" aria-label={t("resGroup")}>
+        <span class="mr-1 text-sm font-semibold text-muted max-sm:hidden" aria-hidden="true">{t("resGroup")}</span>
+        {#each groups as g (g.short)}
+          <button type="button" aria-pressed={g.short === group?.short} aria-label={g.title} onclick={() => (groupPick = g.short)}
+            class="display h-11 rounded-xl border text-base sm:min-w-11 sm:px-3 text-base font-bold transition {g.short === group?.short ? 'border-accent bg-accent text-accent-fg' : 'border-line bg-surface hover:border-accent'}">{g.short}</button>
+        {/each}
       </div>
     {/if}
     {#if stepped && !onBracket}
@@ -429,7 +475,7 @@
             {#each days as d (d.day)}
               <h3 class="mt-3 text-xs font-semibold uppercase tracking-wide text-muted first:mt-2">{dayLabel(d.day)}</h3>
               <ul class="divide-y divide-line/40">
-                {#each d.items as m (m.match_id)}{@render matchRow(m)}{/each}
+                {#each d.items as m (m.match_id)}{@render matchRow(m, grouped)}{/each}
               </ul>
             {/each}
           </div>

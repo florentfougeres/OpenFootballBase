@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- Group stages are read one group at a time: pick the group to see its table and its matches, one line each, with scorers and match sheet on demand.
 - National cups are no longer labelled « Division 5 »; unnumbered group matches are named « Group stage ».
 - Tournament pages show each team's squad; cup rounds are named in the app's language.
 - National tournaments: group tables, match sheets (line-ups, cards, attendance, referee) and each edition's figures and top scorers.
