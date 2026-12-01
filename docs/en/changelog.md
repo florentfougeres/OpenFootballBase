@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- Home on desktop: smaller featured club cards, all on one row.
 - A club's coach list keeps a coach's earlier spells even when a later one is already listed.
 - The "Last known club" mention is gone from player pages.
 

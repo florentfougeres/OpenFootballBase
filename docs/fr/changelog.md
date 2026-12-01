@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Accueil sur ordinateur : cartes des clubs à la une plus petites, sur une seule ligne.
 - La liste des entraîneurs d'un club garde les anciens passages d'un entraîneur même quand un plus récent est déjà listé.
 - La mention « Dernier club connu » est retirée des fiches joueur.
 

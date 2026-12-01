@@ -125,12 +125,12 @@
         <h2 id="feat-clubs" class="text-xl font-bold">{t("featuredClubs")}</h2>
         <a class="link inline-flex min-h-11 items-center text-sm" href={href("explore")}>{t("allClubs")} →</a>
       </div>
-      <ul class="mt-1 grid grid-cols-4 gap-2.5 sm:grid-cols-6 lg:gap-3">
+      <ul class="mt-1 grid grid-cols-4 gap-2.5 sm:grid-cols-6 lg:grid-cols-12">
         {#each data.data.clubs as x (x.wikipedia_title)}
           <li>
-            <a class="group grid aspect-square place-items-center rounded-2xl border border-line bg-white no-underline transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            <a class="group grid aspect-square place-items-center rounded-xl border border-line bg-white no-underline transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               href={href("club", enc(x.wikipedia_title), seasonSlug(x.season))} title={clubName(x)} aria-label={clubName(x)}>
-              <span class="block transition group-hover:scale-110 motion-reduce:transition-none [&_img]:!size-11 [&_svg]:!size-11 sm:[&_img]:!size-14 sm:[&_svg]:!size-14" aria-hidden="true"><Logo club={x} size={56} /></span>
+              <span class="block transition group-hover:scale-110 motion-reduce:transition-none [&_img]:!size-11 [&_svg]:!size-11 sm:[&_img]:!size-14 sm:[&_svg]:!size-14 lg:[&_img]:!size-12 lg:[&_svg]:!size-12" aria-hidden="true"><Logo club={x} size={56} /></span>
             </a>
           </li>
         {/each}
