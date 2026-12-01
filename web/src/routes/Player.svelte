@@ -192,7 +192,6 @@
           {@const c = clubOf(d.p.club)}
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
             <a class="inline-flex min-h-8 items-center gap-2 font-semibold no-underline hover:underline" href={href("club", c.wikidata_qid || enc(d.p.club))}><Logo club={c} size={22} />{clubName(c)}</a>
-            {#if d.p.last !== d.p.latest}<span class="text-muted">{t("lastClub")} ({d.p.last})</span>{/if}
           </p>
         {/if}
         {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate">{d.profile.full_name}</p>{/if}

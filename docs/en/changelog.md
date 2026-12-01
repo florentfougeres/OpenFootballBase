@@ -8,6 +8,10 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 
 ## Site and tooling
 
+### 2026-12-01
+- A club's coach list keeps a coach's earlier spells even when a later one is already listed.
+- The "Last known club" mention is gone from player pages.
+
 ### 2026-11-30
 - **Home, featured clubs**: twelve crests in cards instead of a list (Arsenal, Manchester United, Liverpool, Marseille, Bayern, Dortmund, Real Madrid, Barcelona, Atlético, Milan, Inter, Juventus; the list is published with the data). The cards are white in both themes so black crests stay visible.
 - **One page per person**: a coach who is also in a squad (Zidane, Arbeloa) now has a single player page with a "Coach" tab; the old coach address leads there. Coaches get their photo (free licences only).

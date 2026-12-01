@@ -59,11 +59,12 @@
     const rows = await q(`SELECT *, CAST(start_date AS VARCHAR) AS s, CAST(end_date AS VARCHAR) AS e FROM coach WHERE club = ? ORDER BY start_date DESC`, [tt]);
     // Wikidata ne liste pas tous les entraîneurs sur la page d'un club (Manchester City : Pellegrini manquait) : on complète avec les carrières d'infobox
     // (« Teams managed ») des entraîneurs qui citent ce club, adjoints exclus, pour ceux que Wikidata ne donne pas déjà pour ce club.
-    const known = new Set(rows.map((r) => r.coach_qid as string));
     const extra = app.has.coach_career ? await q(`SELECT c.coach_qid, c.start_year, c.end_year, n.name, n.flag FROM coach_career c
         JOIN (SELECT coach_qid, any_value(coach_name) AS name, any_value(flag) AS flag FROM coach GROUP BY coach_qid) n ON n.coach_qid = c.coach_qid
         WHERE c.team_link = ? AND c.start_year IS NOT NULL AND COALESCE(c.assistant, false) = false`, [tt]) : [];
-    const more = extra.filter((r) => !known.has(r.coach_qid as string));
+    // Un passage d'infobox est écarté seulement quand un mandat du même entraîneur le couvre déjà : ses autres passages au club restent (Anigo 2001 et 2013).
+    const year = (v: unknown) => Number(String(v).slice(0, 4));
+    const more = extra.filter((r) => !rows.some((m) => m.coach_qid === r.coach_qid && year(m.s) <= Number(r.end_year ?? 9999) && (m.e ? year(m.e) : 9999) >= Number(r.start_year)));
     const ids = [...new Set([...rows.map((r) => r.coach_qid as string), ...more.map((r) => r.coach_qid as string)])];
     const players = ids.length && app.has.career ? new Set((await q(`SELECT DISTINCT player_qid FROM career WHERE player_qid IN (${ids.map(() => "?").join(",")})`, ids)).map((r) => r.player_qid as string)) : new Set<string>();
     const all = [

@@ -8,6 +8,10 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 
 ## Site et outils
 
+### 2026-12-01
+- La liste des entraîneurs d'un club garde les anciens passages d'un entraîneur même quand un plus récent est déjà listé.
+- La mention « Dernier club connu » est retirée des fiches joueur.
+
 ### 2026-11-30
 - **Accueil, clubs à la une** : douze écussons en cartes au lieu d'une liste (Arsenal, Manchester United, Liverpool, Marseille, Bayern, Dortmund, Real Madrid, Barcelone, Atlético, Milan, Inter, Juventus ; la liste est publiée avec les données). Les cartes sont blanches dans les deux thèmes pour que les écussons noirs restent visibles.
 - **Une seule fiche par personne** : un entraîneur qui figure aussi dans un effectif (Zidane, Arbeloa) a une unique fiche joueur avec un onglet « Entraîneur » ; l'ancienne adresse d'entraîneur y mène. Les entraîneurs ont leur photo (licence libre seulement).
