@@ -93,7 +93,7 @@
     for (const s of by.values()) s.table = isTable(s.matches);
     return [...by.values()];
   });
-  const STAGE_NAMES: [RegExp, string][] = [[/^league$/i, "stLeague"], [/^group( stage)?$/i, "stGroup"], [/^play-?offs?$/i, "stPlayoffs"], [/^round of 32$/i, "stR32"], [/^round of 16$/i, "stR16"], [/third.place|3rd/i, "stThird"], [/^preliminary/i, "stPrelim"], [/^qualifying/i, "stQualif"],
+  const STAGE_NAMES: [RegExp, string][] = [[/^league$/i, "stLeague"], [/^group( stage)?$/i, "stGroup"], [/^play-?offs?$/i, "stPlayoffs"], [/^knockout (round|phase) play-?offs?$/i, "stKoPlayoffs"], [/^round of 32$/i, "stR32"], [/^round of 16$/i, "stR16"], [/third.place|3rd/i, "stThird"], [/^preliminary/i, "stPrelim"], [/^qualifying/i, "stQualif"],
     [/^quarter-?finals?$/i, "stQF"], [/^semi-?finals?$/i, "stSF"], [/^final$/i, "stFinal"]];
   /** Tours numérotés des coupes : « Third round », « Third round proper », « Round 7 ». */
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
@@ -276,12 +276,12 @@
 
 {#snippet team(club: string | null, name: string, size = 22, flip = false)}
   {#if club}
-    <a class="flex min-w-0 items-center gap-2.5 no-underline hover:text-accent {flip ? 'flex-row-reverse text-right' : ''}" href={href("club", enc(club))}><Logo club={clubOf(club)} size={size} /><span class="line-clamp-2 break-words leading-tight sm:line-clamp-1 sm:truncate">{clubName(clubOf(club))}</span></a>
+    <a class="flex min-w-0 items-center gap-2.5 no-underline hover:text-accent {flip ? 'flex-row-reverse text-right' : ''}" href={href("club", enc(club))}><Logo club={clubOf(club)} size={size} /><span class="line-clamp-2 break-words leading-tight">{clubName(clubOf(club))}</span></a>
   {:else if national}
     {@const nt = nationalTeam(name)}
-    <span class="flex min-w-0 items-center gap-2.5 {flip ? 'flex-row-reverse text-right' : ''}"><Flag code={nt.flag} label={nt.name} size={size - 2} /><span class="truncate">{nt.name}</span></span>
+    <span class="flex min-w-0 items-center gap-2.5 {flip ? 'flex-row-reverse text-right' : ''}"><Flag code={nt.flag} label={nt.name} size={size - 2} /><span class="line-clamp-2 break-words leading-tight">{nt.name}</span></span>
   {:else}
-    <span class="flex min-w-0 items-center gap-2.5 {flip ? 'flex-row-reverse text-right' : ''}"><span class="grid shrink-0 place-items-center rounded-md bg-surface-2 text-[0.6875rem] font-bold text-muted" style="width:{size}px;height:{size}px" aria-hidden="true">{name.slice(0, 2).toUpperCase()}</span><span class="truncate">{name}</span></span>
+    <span class="flex min-w-0 items-center gap-2.5 {flip ? 'flex-row-reverse text-right' : ''}"><span class="grid shrink-0 place-items-center rounded-md bg-surface-2 text-[0.6875rem] font-bold text-muted" style="width:{size}px;height:{size}px" aria-hidden="true">{name.slice(0, 2).toUpperCase()}</span><span class="line-clamp-2 break-words leading-tight">{name}</span></span>
   {/if}
 {/snippet}
 

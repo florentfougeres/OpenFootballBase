@@ -128,3 +128,10 @@ export function compKind(code: string): "league" | "cup" | "intl" {
   if (!c?.country_code || isArea(c.country_code)) return "intl";
   return Number(c.level) >= 5 ? "cup" : "league";
 }
+
+/** Les couleurs d'un club (« #ffffff | #77b5fe »), la teinte d'abord : un blanc en tête rendrait la bande invisible sur une carte claire. */
+export const kitColours = (hex: unknown): string[] => {
+  const list = String(hex ?? "").split(/\s*\|\s*/).filter((c) => /^#[0-9a-fA-F]{6}$/.test(c));
+  const pale = (c: string) => [1, 3, 5].every((i) => parseInt(c.slice(i, i + 2), 16) > 225);
+  return list.length > 1 && pale(list[0]) && !pale(list[1]) ? [list[1], list[0], ...list.slice(2)] : list;
+};

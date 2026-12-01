@@ -16,7 +16,7 @@
     <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-surface-2"><Flag code={c.flag} label={c.name} size={28} /></span>
   {/if}
   <span class="min-w-0">
-    <span class="block truncate font-semibold">{compName(code)}</span>
-    <span class="block truncate text-xs text-muted">{[c.name, clubs ? plural(clubs, "clubsN") : "", season].filter(Boolean).join(", ")}</span>
+    <span class="line-clamp-2 break-words font-semibold leading-tight">{compName(code)}</span>
+    <span class="line-clamp-2 text-xs text-muted">{[c.name, clubs ? plural(clubs, "clubsN") : "", season].filter(Boolean).join(", ")}</span>
   </span>
 </a>

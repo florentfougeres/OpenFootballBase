@@ -1,9 +1,10 @@
 <script lang="ts">
+  import NotFound from "../components/NotFound.svelte";
   import { app, countryOf, href, enc, page, route, seasonSlug, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
   import { downloadCsv, RELEASES_URL } from "../lib/download";
-  import { compKind, titleYear, clubName, clubOf, commonsLogo, compName, countryName, fmtFounded, hostLang, natLabel, seasonAge, wikiUrl } from "../lib/format";
+  import { compKind, titleYear, clubName, clubOf, commonsLogo, compName, countryName, fmtFounded, hostLang, natLabel, seasonAge, wikiUrl, kitColours } from "../lib/format";
   import Trophy from "../components/Trophy.svelte";
   import CompLogo from "../components/CompLogo.svelte";
   import Badge from "../components/Badge.svelte";
@@ -82,7 +83,7 @@
   const sub = $derived(d?.w && d.w.name_en && d.w.name_en !== name ? d.w.name_en : d?.w && d.w.name_local !== name ? d.w.name_local : "");
   const logo = $derived({ logo_url: d?.ours?.logo_url || d?.w?.logo_url || commonsLogo(d?.w?.logo_commons_url),
     colors_hex: d?.ours?.colors_hex || d?.w?.colors_hex, name_en: d?.ours?.name_en || d?.w?.name_en, name_local: d?.w?.name_local, wikipedia_title: d?.ours?.wikipedia_title });
-  const kit = $derived((String(logo.colors_hex ?? "").split(/\s*\|\s*/)).filter((c: string) => /^#[0-9a-fA-F]{6}$/.test(c)));
+  const kit = $derived(kitColours(logo.colors_hex));
 
   // Saison affichée : celle de l'adresse, sinon la plus récente qui a un effectif (à défaut la plus récente).
   const seasonList = $derived((d?.seasons ?? []) as Row[]);
@@ -245,7 +246,7 @@
 {:else if res.error}
   <ErrorBox message={res.error} />
 {:else if !d}
-  <p class="text-warn">{t("clubNotFound")}</p>
+  <NotFound message={t("clubNotFound")} />
 {:else}
   <!-- La fiche du club : ce qu'on sait de lui (une ligne par fait), les liens vers les autres sources, puis la carte. Placée à la suite de l'aperçu, ou seule pour un club sans effectif. -->
   {#snippet about()}
@@ -273,7 +274,7 @@
 
   <!-- Mobile : une carte compacte (logo et nom côte à côte, palmarès sur une ligne qui défile) sur fond neutre avec la bande de couleur du club ; la teinte pleine revient dès « sm ». -->
   <header class="card overflow-hidden sm:[background:var(--tint)]" style:--tint={kit[0] ? `color-mix(in oklab, ${kit[0]} 11%, var(--surface))` : "var(--surface)"}>
-    {#if kit[0]}<div class="flex h-1.5" aria-hidden="true"><span class="flex-1" style:background={kit[0]}></span>{#if kit[1]}<span class="w-1/3" style:background={kit[1]}></span>{/if}</div>{/if}
+    {#if kit[0]}<div class="flex h-1.5 border-b border-line" aria-hidden="true"><span class="flex-1" style:background={kit[0]}></span>{#if kit[1]}<span class="w-1/3" style:background={kit[1]}></span>{/if}</div>{/if}
     <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 p-4 sm:flex sm:flex-row sm:items-center sm:gap-4 sm:p-6">
       <div class="row-span-2 grid size-14 shrink-0 place-items-center rounded-lg bg-surface/80 p-1.5 max-sm:[&_img]:!size-11 max-sm:[&_svg]:!size-11 sm:row-span-1 sm:size-24 sm:rounded-xl sm:p-2"><Logo club={logo} size={72} /></div>
       <div class="contents min-w-0 sm:block">

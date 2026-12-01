@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NotFound from "../components/NotFound.svelte";
   import { app, enc, href, page, t } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
@@ -68,7 +69,7 @@
 {:else if res.error}
   <ErrorBox message={res.error} />
 {:else if !d}
-  <p class="text-warn">{t("coachNotFound")}</p>
+  <NotFound message={t("coachNotFound")} />
 {:else}
   <header class="card mt-3 p-5 sm:p-6">
     <div class="flex items-center gap-4">

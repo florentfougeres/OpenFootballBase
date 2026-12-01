@@ -9,6 +9,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- Competitions: a league's Season tab shows the standings with form, the next and latest matches, and no longer repeats the list of clubs; European cups open on their results, with the clubs in their own tab.
+- Mobile: a club page starts with its matches and standings; the breadcrumb is hidden when the back button is there.
+- Long club and competition names wrap onto two lines; the club colour band stays visible when the first colour is white; unknown pages offer search and the list of competitions; knockout play-off rounds are translated; empty assists and empty rows are hidden on player pages.
 - Group stages are read one group at a time: pick the group to see its table and its matches, one line each, with scorers and match sheet on demand.
 - National cups are no longer labelled « Division 5 »; unnumbered group matches are named « Group stage ».
 - Tournament pages show each team's squad; cup rounds are named in the app's language.

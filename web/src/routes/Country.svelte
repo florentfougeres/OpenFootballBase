@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NotFound from "../components/NotFound.svelte";
   import { app, countryOf, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
@@ -28,7 +29,7 @@
 
 <Crumbs />
 {#if !known}
-  <p class="text-warn">{t("countryNotFound")}</p>
+  <NotFound message={t("countryNotFound")} />
 {:else}
   <header class="card flex items-center gap-5 p-6">
     <span class="grid size-20 shrink-0 place-items-center rounded-xl bg-surface-2"><Flag code={c.flag} label={c.name} size={52} /></span>

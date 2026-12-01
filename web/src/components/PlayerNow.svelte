@@ -18,7 +18,7 @@
     const rows = statClub.filter((r) => year(r) === last);
     const sum = (k: string) => rows.reduce((n, r) => n + (r[k] ?? 0), 0);
     return { label: String(rows[0].season), apps: sum("apps"), goals: sum("goals"), assists: rows.some((r) => r.assists != null) ? sum("assists") : null,
-      clubs: [...new Set(rows.map((r) => r.club as string))], rows };
+      clubs: [...new Set(rows.map((r) => r.club as string))], rows: rows.filter((r) => r.apps || r.goals || r.assists) };
   });
 
   type Played = { id: number; date: string; opp: Row; gf: number; ga: number; start: boolean; minute: string | null; goals: number };
@@ -47,21 +47,21 @@
 {#if season}
   <section class="{card} mt-4 sm:mt-6" aria-labelledby="pn-season">
     <h2 id="pn-season" class="mb-3 text-lg font-bold">{t("pnSeason")} <span class="text-sm font-semibold tabular-nums text-muted">{season.label}{season.clubs.length ? `, ${season.clubs.join(", ")}` : ""}</span></h2>
-    <ul class="grid grid-cols-3 gap-2 text-center">
+    <ul class="grid gap-2 text-center {season.assists == null ? 'grid-cols-2' : 'grid-cols-3'}">
       <li class="rounded-xl bg-accent-soft px-2 py-2"><strong class="block text-2xl font-extrabold tabular-nums text-accent">{season.apps}</strong><span class="text-xs text-muted">{t("colApps")}</span></li>
       <li class="rounded-xl bg-accent-soft px-2 py-2"><strong class="block text-2xl font-extrabold tabular-nums text-accent">{season.goals}</strong><span class="text-xs text-muted">{t("colGoals")}</span></li>
-      <li class="rounded-xl bg-accent-soft px-2 py-2"><strong class="block text-2xl font-extrabold tabular-nums text-accent">{season.assists ?? "-"}</strong><span class="text-xs text-muted">{t("colAssists")}</span></li>
+      {#if season.assists != null}<li class="rounded-xl bg-accent-soft px-2 py-2"><strong class="block text-2xl font-extrabold tabular-nums text-accent">{season.assists}</strong><span class="text-xs text-muted">{t("colAssists")}</span></li>{/if}
     </ul>
     {#if season.rows.length > 1}
       <table class="tbl tbl-flush mt-3">
-        <thead><tr><th><span class="sr-only">{t("gOther")}</span></th><th class="num px-2" title={t("colApps")}>{t("pnAppsS")}</th><th class="num px-2" title={t("colGoals")}>{t("pnGoalsS")}</th><th class="num px-2" title={t("colAssists")}>{t("pnAssistsS")}</th></tr></thead>
+        <thead><tr><th><span class="sr-only">{t("gOther")}</span></th><th class="num px-2" title={t("colApps")}>{t("pnAppsS")}</th><th class="num px-2" title={t("colGoals")}>{t("pnGoalsS")}</th>{#if season.assists != null}<th class="num px-2" title={t("colAssists")}>{t("pnAssistsS")}</th>{/if}</tr></thead>
         <tbody>
           {#each season.rows as r, i (i)}
             <tr>
               <td>{t(KEY[r.competition_group as string] ?? "gOther")}{#if r.division && r.competition_group === "League"}{" "}<span class="text-muted">({r.division})</span>{/if}</td>
               <td class="num px-2 tabular-nums">{r.apps ?? "-"}</td>
               <td class="num px-2 tabular-nums">{r.goals ?? "-"}</td>
-              <td class="num px-2 tabular-nums">{r.assists ?? "-"}</td>
+              {#if season.assists != null}<td class="num px-2 tabular-nums">{r.assists ?? "-"}</td>{/if}
             </tr>
           {/each}
         </tbody>

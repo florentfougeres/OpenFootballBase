@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NotFound from "../components/NotFound.svelte";
   // Page d'une compétition « OF:* » (sélections, Sudamericana, championnats du dépôt `world`…) : titre et vue Résultats. La liste est dans Competitions.
   import { app, href, t } from "../lib/app.svelte";
   import { q } from "../lib/db";
@@ -31,7 +32,7 @@
 {#if meta.loading && !meta.data}
   <Spinner />
 {:else if !meta.data || !meta.data.n}
-  <p class="text-warn">{t("compNotFound")}</p>
+  <NotFound message={t("compNotFound")} />
 {:else}
   <CompHeader {title} logo={(meta.data.logo as string | null) ?? null}>
     {#snippet fallback()}<span class="text-accent"><Icon name={NATIONAL[code]?.icon ?? "list"} size={32} /></span>{/snippet}

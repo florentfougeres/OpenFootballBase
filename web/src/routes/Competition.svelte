@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NotFound from "../components/NotFound.svelte";
   import { app, countryOf, href, enc, isArea, seasonSlug, startYear, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
@@ -19,13 +20,15 @@
   import Results from "../components/Results.svelte";
   let resPicked = $state<string | null>(null);
   let resSeasons = $state<string[]>([]);
+  let covered = $state<number | null>(null);          // clubs présents dans le classement du championnat (null : pas encore lu)
   // Palmarès par saison : en cartes d'écussons ou en liste, au choix (mémorisé dans le navigateur).
   const VIEW_KEY = "openfootballbase.honoursView";
   let honoursView = $state<"cards" | "list">((() => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "cards"; } catch { return "cards"; } })());
   const setHonoursView = (v: "cards" | "list") => { honoursView = v; try { localStorage.setItem(VIEW_KEY, v); } catch { /* stockage indisponible */ } };
   let chosen = $state<"season" | "honours" | "results" | null>(null);       // l'onglet que la personne a choisi ; sans choix, on arrive sur le premier onglet disponible (la saison)
   const hasMatches = resource(async () => (app.has.match ? ((await q(`SELECT count(*) AS n FROM match WHERE competition = ?`, [code]))[0]?.n as number) > 0 : false));
-  $effect(() => { code; chosen = null; });
+  const current = $derived(code);                                    // changer de saison ne change pas de compétition : l'onglet choisi reste
+  $effect(() => { current; chosen = null; });
   const comp = $derived(app.comps.get(code));
   const country = $derived(countryOf(comp?.country_code));
 
@@ -55,7 +58,14 @@
   });
   // Vues disponibles d'après ce que la compétition a : effectifs par saison, résultats, palmarès. Une coupe sans effectifs arrive directement sur ses résultats.
   const TAB_KEY: Record<string, string> = { season: "seasonTab", results: "resTab", honours: "honours" };
-  const views = $derived<("season" | "results" | "honours")[]>([...(hasSeasons ? ["season" as const] : []), ...(hasMatches.data ? ["results" as const] : []), ...(winners.data?.length ? ["honours" as const] : [])]);
+  const continental = $derived(isArea(comp?.country_code));          // pas de classement unique : les résultats d'abord, les clubs engagés ensuite
+  const views = $derived.by((): ("season" | "results" | "honours")[] => {
+    const season = hasSeasons ? ["season" as const] : [], results = hasMatches.data ? ["results" as const] : [];
+    return [...(continental ? [...results, ...season] : [...season, ...results]), ...(winners.data?.length ? ["honours" as const] : [])];
+  });
+  const tabLabel = (v: string) => t(v === "season" && continental ? "compClubs" : TAB_KEY[v]);
+  // Une saison donnée dans l'adresse (lien depuis une fiche club) vaut aussi pour les résultats.
+  $effect(() => { if (continental && slug && label && resSeasons.includes(label)) resPicked = label; });
   // Calculé, pas mémorisé : les onglets apparaissent au fil des chargements (les résultats peuvent arriver avant la liste des saisons), et un choix par défaut figé tôt restait sur « Résultats ».
   const view = $derived(chosen && views.includes(chosen) ? chosen : (views[0] ?? "season"));
   const seasonName = (y: number) => (YEAR_ONLY.has(code) ? String(y) : seasons.data?.find((s) => startYear(s) === y) ?? `${y}/${String(y + 1).slice(2)}`);
@@ -76,11 +86,11 @@
 
 <Crumbs trail={comp ? [{ label: country.name, to: href("country", comp.country_code) }] : []} />
 {#if !comp}
-  <p class="text-warn">{t("compNotFound")}</p>
+  <NotFound message={t("compNotFound")} />
 {:else}
   <CompHeader title={compName(code)} logo={comp.logo_url as string | null}>
     {#snippet fallback()}<Flag code={country.flag} label={country.name} size={36} />{/snippet}
-    {#snippet sub()}{#if !isArea(comp.country_code)}<Flag code={country.flag} label={country.name} size={16} />{/if}<span>{country.name}{#if !isArea(comp.country_code)}, {comp.level >= 5 ? t("cupKind") : `${t("divisionN")} ${comp.level}`}{/if}</span>{/snippet}
+    {#snippet sub()}{#if !isArea(comp.country_code)}<Flag code={country.flag} label={country.name} size={16} />{/if}{#if isArea(comp.country_code)}<span>{country.name}</span>{:else}<a class="link" href={href("country", comp.country_code)}>{country.name}</a>{/if}<span class="-ml-2">{#if !isArea(comp.country_code)}, {comp.level >= 5 ? t("cupKind") : `${t("divisionN")} ${comp.level}`}{/if}</span>{/snippet}
     {#snippet actions()}
       {#if view === "season" && seasons.data && label}<SeasonStepper seasons={seasons.data} value={label} onselect={(s) => (location.hash = href("competition", code, seasonSlug(s)))} />
       {:else if view === "results" && resSeasons.length}<SeasonStepper seasons={resSeasons} value={resPicked ?? resSeasons[0]} onselect={(s) => (resPicked = s)} />{/if}
@@ -90,7 +100,7 @@
       <div class="flex" role="tablist" aria-label={t("compView")}>
         {#each views as x (x)}
           <button type="button" role="tab" aria-selected={view === x} onclick={() => (chosen = x)}
-            class="min-h-11 border-b-2 px-3.5 text-sm font-semibold transition {view === x ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}">{t(TAB_KEY[x])}</button>
+            class="min-h-11 border-b-2 px-3.5 text-sm font-semibold transition {view === x ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}">{tabLabel(x)}</button>
         {/each}
       </div>
     {/snippet}
@@ -109,11 +119,9 @@
         {/each}
       </p>
     {/if}
-    <LeagueSummary {code} season={label} />
+    <LeagueSummary {code} season={label} bind:covered />
+    {#if covered != null && clubs.data && (covered === 0 || covered < clubs.data.length)}
     <h2 class="mt-7 mb-3 text-xl font-bold">{t("clubsOfSeason")} {label}</h2>
-    {#if clubs.loading && !clubs.data}
-      <Spinner />
-    {:else if clubs.data}
       <ul class="card grid grid-cols-1 overflow-hidden sm:grid-cols-2 xl:grid-cols-3">
         {#each clubs.data as r (r.club)}
           <li class="border-b border-line/40">
@@ -126,8 +134,10 @@
           </li>
         {/each}
       </ul>
-      {#if !isArea(comp.country_code)}<LeagueTrends {code} season={label} />{/if}
+    {:else if clubs.loading && !clubs.data}
+      <Spinner />
     {/if}
+    {#if clubs.data && !continental}<LeagueTrends {code} season={label} />{/if}
     {/if}
 
     {#if view === "results"}<Results {code} stepper={false} bind:picked={resPicked} bind:seasonList={resSeasons} />{/if}

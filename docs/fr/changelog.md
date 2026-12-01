@@ -9,6 +9,9 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Compétitions : l'onglet Saison d'un championnat montre le classement avec la forme, les prochains et derniers matchs, et ne répète plus la liste des clubs ; les coupes d'Europe s'ouvrent sur leurs résultats, les clubs ayant leur onglet.
+- Mobile : la fiche d'un club commence par ses matchs et son classement ; le fil d'Ariane est masqué quand le bouton retour est là.
+- Les noms longs de clubs et de compétitions passent sur deux lignes ; la bande de couleur d'un club reste visible quand sa première couleur est le blanc ; les pages introuvables proposent la recherche et la liste des compétitions ; les barrages à élimination sont traduits ; les passes inconnues et les lignes vides sont masquées sur les fiches joueurs.
 - Les phases de groupes se lisent poule par poule : on choisit la poule pour voir son classement et ses matchs, une ligne chacun, buteurs et feuille de match à la demande.
 - Les coupes nationales ne sont plus étiquetées « Division 5 » ; les matchs de poule sans numéro s'appellent « Phase de groupes ».
 - Les pages de tournoi montrent l'effectif de chaque sélection ; les tours des coupes sont nommés dans la langue de l'application.

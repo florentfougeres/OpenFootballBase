@@ -81,6 +81,8 @@
   const compName = (c: string) => app.comps.get(c)?.name_en ? (app.lang === "fr" ? app.comps.get(c)?.name_fr || app.comps.get(c)?.name_en : app.comps.get(c)?.name_en) : c;
   const word = (r: "w" | "d" | "l") => t(r === "w" ? "resW" : r === "d" ? "resD" : "resL");
   const wide = typeof matchMedia === "function" && matchMedia("(min-width: 640px)").matches;          // le détail des derniers matchs est ouvert d'office sur grand écran
+  // Une colonne (téléphone, tablette) : la présentation du club suit les matchs ; deux colonnes : elle ouvre la page. L'ordre du DOM reste celui qu'on lit.
+  const twoColumns = typeof matchMedia === "function" && matchMedia("(min-width: 1024px)").matches;
   const card = "card p-4 sm:p-5 lg:mb-4 lg:break-inside-avoid";
   const head = "mb-3 text-lg font-bold";
 </script>
@@ -89,7 +91,7 @@
   <div class="h-40 animate-pulse rounded-2xl bg-surface-2" aria-hidden="true"></div>
 {:else if d}
   <div class="flex flex-col gap-4 lg:block lg:columns-2 lg:gap-x-4">
-    {@render children?.()}
+    {#if twoColumns}{@render children?.()}{/if}
     {#if d.next}
       {@const n = d.next}
       <section class="{card}" aria-labelledby="ov-next">
@@ -116,7 +118,7 @@
             {#each around as { rank, line } (line.key)}
               <tr class="{line.key === club ? 'bg-accent-soft font-bold' : ''}" aria-current={line.key === club ? "true" : undefined}>
                 <td class="tabular-nums text-muted">{rank}</td>
-                <td><span class="flex min-w-0 items-center gap-2"><Logo club={line.club} size={20} /><span class="min-w-0 truncate">{clubName(line.club)}</span></span></td>
+                <td><span class="flex min-w-0 items-center gap-2"><Logo club={line.club} size={20} /><span class="line-clamp-2 min-w-0 break-words leading-tight">{clubName(line.club)}</span></span></td>
                 <td class="num tabular-nums">{line.p}</td>
                 <td class="num tabular-nums">{line.gf - line.ga > 0 ? "+" : ""}{line.gf - line.ga}</td>
                 <td class="num font-bold tabular-nums">{line.pts}</td>
@@ -191,6 +193,7 @@
         </table>
       </section>
     {/if}
+    {#if !twoColumns}{@render children?.()}{/if}
   </div>
   {#if d.last.length || d.scorers.length || around.length || d.coaches.length}<p class="mt-3 text-xs text-muted">{t("resSource")}</p>{/if}
 {/if}

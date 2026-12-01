@@ -1,8 +1,9 @@
 <script lang="ts">
+  import NotFound from "../components/NotFound.svelte";
   import { app, href, enc, page, route, t } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
-  import { ageAt, clubName, clubOf, isOngoing, natLabel as libNatLabel, nationalTeam, wikiUrl, loanClub } from "../lib/format";
+  import { ageAt, clubName, clubOf, isOngoing, natLabel as libNatLabel, nationalTeam, wikiUrl, loanClub, kitColours } from "../lib/format";
   import { fold } from "../lib/fold";
   import Badge from "../components/Badge.svelte";
   import Crumbs from "../components/Crumbs.svelte";
@@ -118,7 +119,7 @@
     if (country.flag) parts[parts.length - 1] = country.name;
     return parts.join(", ");
   }
-  const kit = $derived((String(d?.p.club ? clubOf(d.p.club).colors_hex ?? "" : "").split(/\s*\|\s*/)).filter((c: string) => /^#[0-9a-fA-F]{6}$/.test(c)));
+  const kit = $derived(kitColours(d?.p.club ? clubOf(d.p.club).colors_hex : null));
   const isPhone = $derived(typeof matchMedia === "function" && matchMedia("(max-width: 639px)").matches);
   // Sélection A uniquement (les équipes de jeunes ont leurs propres lignes dans le tableau).
   const senior = $derived(d?.national.find((r) => !/\bU\d{2}\b|under/i.test(r.team_name)) ?? null);
@@ -191,11 +192,11 @@
 {:else if res.error}
   <ErrorBox message={res.error} />
 {:else if !d}
-  <p class="text-warn">{t("noResult")}</p>
+  <NotFound message={t("noResult")} />
 {:else}
   <!-- Un seul bandeau, sur le modèle de la fiche club : la couleur du club en liseré, l'identité (photo, nom, club) puis les faits en valeur d'abord, libellé dessous. -->
   <header class="card overflow-hidden">
-    {#if kit[0]}<div class="flex h-1.5" aria-hidden="true"><span class="flex-1" style:background={kit[0]}></span>{#if kit[1]}<span class="w-1/3" style:background={kit[1]}></span>{/if}</div>{/if}
+    {#if kit[0]}<div class="flex h-1.5 border-b border-line" aria-hidden="true"><span class="flex-1" style:background={kit[0]}></span>{#if kit[1]}<span class="w-1/3" style:background={kit[1]}></span>{/if}</div>{/if}
     <div class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-6" style:background={kit[0] ? `color-mix(in oklab, ${kit[0]} 9%, var(--surface))` : "var(--surface)"}>
       {#if d.profile?.photo_url && !photoFailed}
         <!-- Cadre carré calé sur le haut : le visage est presque toujours en haut de l'image. -->
