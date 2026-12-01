@@ -17,5 +17,5 @@
     </div>
     {#if actions}<div class="flex items-center gap-2 max-sm:w-full max-sm:justify-between">{@render actions()}</div>{/if}
   </div>
-  {#if tabs}<div class="border-t border-line/60 px-2 sm:px-3">{@render tabs()}</div>{/if}
+  {#if tabs}<div class="border-t border-line/60 px-2 empty:hidden sm:px-3">{@render tabs()}</div>{/if}
 </header>

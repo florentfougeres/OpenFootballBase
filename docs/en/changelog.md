@@ -9,6 +9,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- Each World Cup and Euro shows its own logo (needs the next data release); match counts and headings repeating the chosen season or stage are gone.
+- Tournament pages are split into tabs: Results, Statistics (edition figures and top scorers) and Squads. Attendances are no longer shown.
+- World Cup and Euro squads have their own tab, one team at a time, grouped by position with age, caps and club.
 - Competitions: a league's Season tab shows the standings with form, the next and latest matches, and no longer repeats the list of clubs; European cups open on their results, with the clubs in their own tab.
 - Mobile: a club page starts with its matches and standings; the breadcrumb is hidden when the back button is there.
 - Long club and competition names wrap onto two lines; the club colour band stays visible when the first colour is white; unknown pages offer search and the list of competitions; knockout play-off rounds are translated; empty assists and empty rows are hidden on player pages.

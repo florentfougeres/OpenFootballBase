@@ -38,7 +38,7 @@
     const s = season;
     if (!s) return [] as Row[];
     return await q(`SELECT match_id, round, group_name, match_date, kickoff, home_name, away_name, home_club, away_club, ft_home, ft_away, ht_home, ht_away,
-                           et_home, et_away, pen_home, pen_away, ground, attendance, referee, result_source
+                           et_home, et_away, pen_home, pen_away, ground, referee, result_source
                     FROM match WHERE competition = ? AND season = ? ORDER BY match_date NULLS LAST, kickoff, home_name`, [code, s]);
   });
 
@@ -188,19 +188,6 @@
     if (app.has.match_card) for (const r of await q(`SELECT match_id, side, player_name, minute, kind FROM match_card WHERE match_id IN (${ids.join(",")}) ORDER BY match_id, seq`)) at(r.match_id as number).cards.push(r);
     return by;
   });
-  // Tournoi : chiffres de l'édition et meilleurs buteurs (affichés seulement si chaque but a un buteur).
-  const edition = resource(async () => {
-    const s = season;
-    if (!national || !s || !app.has.match_goal) return null;
-    const [tot] = await q(`SELECT count(ft_home) AS played, sum(COALESCE(et_home, ft_home) + COALESCE(et_away, ft_away)) AS goals, sum(attendance) AS crowd, count(attendance) AS counted
-                           FROM match WHERE competition = ? AND season = ?`, [code, s]);
-    const [gap] = await q(`WITH g AS (SELECT match_id, count(*) AS n FROM match_goal GROUP BY match_id)
-                           SELECT count(*) AS n FROM match m LEFT JOIN g USING (match_id) WHERE m.competition = ? AND m.season = ? AND m.ft_home IS NOT NULL
-                             AND COALESCE(g.n, 0) <> COALESCE(m.et_home, m.ft_home) + COALESCE(m.et_away, m.ft_away)`, [code, s]);
-    const scorers = Number(gap.n) ? [] : await q(`SELECT any_value(g.player_name) AS name, any_value(CASE WHEN g.side = 'home' THEN m.home_name ELSE m.away_name END) AS team, count(*) AS n
-        FROM match_goal g JOIN match m ON m.match_id = g.match_id WHERE m.competition = ? AND m.season = ? AND g.kind <> 'own_goal' GROUP BY g.player_name ORDER BY n DESC, name LIMIT 10`, [code, s]);
-    return { played: Number(tot.played), goals: Number(tot.goals), crowd: Number(tot.crowd), counted: Number(tot.counted), scorers };
-  });
   /** « MOHAMED SALAH » et « Hugo EKITIKE » : la source écrit la casse comme elle veut. */
   const nice = (n: string) => n.split(" ").map((w) => (w.length > 1 && w === w.toUpperCase() ? w[0] + w.slice(1).toLowerCase() : w)).join(" ");
   const scorers = (id: number, side: string) => (goals.data?.get(id) ?? []).filter((g) => g.side === side)
@@ -341,7 +328,7 @@
 {/snippet}
 
 {#snippet sheetBody(m: Row, sheet: { lineup: Row[]; cards: Row[] } | undefined)}
-        <p class="text-center text-muted">{[m.ground, m.attendance ? `${Number(m.attendance).toLocaleString(app.lang)} ${t("resSpectators")}` : "", m.referee ? `${t("resReferee")} ${m.referee}` : ""].filter(Boolean).join(", ")}</p>
+        <p class="text-center text-muted">{[m.ground, m.referee ? `${t("resReferee")} ${m.referee}` : ""].filter(Boolean).join(", ")}</p>
         {#if sheet?.lineup.length}
           <div class="mt-2 grid grid-cols-2 gap-x-4">
             {#each ["home", "away"] as side (side)}
@@ -372,7 +359,7 @@
   {@const home = scorers(id, "home")}
   {@const away = scorers(id, "away")}
   {@const sheet = sheets.data?.get(id)}
-  {@const hasSheet = Boolean(sheet || m.attendance || m.ground)}
+  {@const hasSheet = Boolean(sheet || m.ground)}
   {@const more = compact && Boolean(home.length || away.length || extra(m) || hasSheet)}
   {@const open = opened.includes(id)}
   <li class={compact ? "py-1.5" : "py-3"}>
@@ -456,7 +443,7 @@
       <div class="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-6 {tables.length ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-w-4xl xl:max-w-none' : 'max-w-3xl'}">
         {#if tables.length}
           <section aria-labelledby="res-table">
-            <h2 id="res-table" class="mb-2 text-xl font-bold">{t("resTable")} <span class="font-semibold tabular-nums text-muted">{season}{#if stages.length > 1}{", "}{stageLabel(stage.key)}{/if}{#if stepped}{", "}{t("resAfterRound")} {upto}{/if}</span></h2>
+            <h2 id="res-table" class="mb-2 text-xl font-bold">{t("resTable")}</h2>
             <div class="grid gap-5">
               {#each tables as tb (tb.title)}
                 <div>
@@ -470,7 +457,7 @@
         {/if}
 
         <section aria-labelledby="res-matches">
-          <h2 id="res-matches" class="mb-2 text-xl font-bold">{t("resMatches")}{#if stepped && round}<span class="font-semibold text-muted">, {roundLabel(round)}</span>{/if}</h2>
+          <h2 id="res-matches" class="mb-2 text-xl font-bold">{t("resMatches")}</h2>
           <div class="card px-4 py-1">
             {#each days as d (d.day)}
               <h3 class="mt-3 text-xs font-semibold uppercase tracking-wide text-muted first:mt-2">{dayLabel(d.day)}</h3>
@@ -484,12 +471,12 @@
       </div>
     {:else if singleLegs}
       <section class="mt-5 max-w-3xl" aria-labelledby="res-ties">
-        <h2 id="res-ties" class="mb-2 text-xl font-bold">{stageLabel(stage.key)} <span class="font-semibold tabular-nums text-muted">{season}</span></h2>
+        <h2 id="res-ties" class="sr-only">{stageLabel(stage.key)} {season}</h2>
         <ul class="card divide-y divide-line/40 px-4">{#each stage.matches as m (m.match_id)}{@render matchRow(m)}{/each}</ul>
       </section>
     {:else}
       <section class="mt-5 max-w-3xl" aria-labelledby="res-ties">
-        <h2 id="res-ties" class="mb-2 text-xl font-bold">{stageLabel(stage.key)} <span class="font-semibold tabular-nums text-muted">{season}</span></h2>
+        <h2 id="res-ties" class="sr-only">{stageLabel(stage.key)} {season}</h2>
         <div class="card px-4 py-1">
           <ul class="divide-y divide-line/40">
             {#each ties as tie (tie.id)}
@@ -509,30 +496,6 @@
             {/each}
           </ul>
         </div>
-      </section>
-    {/if}
-    {#if edition.data?.played}
-      <section class="mt-7 max-w-3xl" aria-labelledby="res-edition">
-        <h2 id="res-edition" class="mb-2 text-xl font-bold">{t("resEdition")} <span class="font-semibold tabular-nums text-muted">{season}</span></h2>
-        <dl class="card grid grid-cols-2 gap-4 px-4 py-4 sm:grid-cols-4">
-          {#each [[t("matchesN"), Number(edition.data.played)], [t("resGoals"), Number(edition.data.goals)], [t("resPerMatch"), (Number(edition.data.goals) / Number(edition.data.played)).toLocaleString(app.lang, { maximumFractionDigits: 2 })], ...(Number(edition.data.counted) === Number(edition.data.played) ? [[t("resSpectators"), Number(edition.data.crowd)]] : [])] as [name, value] (name)}
-            <div class="flex flex-col-reverse"><dt class="text-sm text-muted">{name}</dt><dd class="display text-2xl font-bold tabular-nums">{value.toLocaleString(app.lang)}</dd></div>
-          {/each}
-        </dl>
-        {#if edition.data.scorers.length}
-          <h3 class="mt-4 mb-2 text-lg font-bold">{t("ovScorers")}</h3>
-          <ol class="card divide-y divide-line/40 px-4">
-            {#each edition.data.scorers as p, i (i)}
-              {@const nt = nationalTeam(p.team as string)}
-              <li class="grid min-h-12 grid-cols-[1.5rem_1.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                <span class="tabular-nums text-muted">{i + 1}</span>
-                {#if nt.flag}<Flag code={nt.flag} label={nt.name} size={18} />{:else}<span></span>{/if}
-                <span class="truncate font-medium">{p.name}</span>
-                <span class="display text-2xl font-bold tabular-nums">{p.n}</span>
-              </li>
-            {/each}
-          </ol>
-        {/if}
       </section>
     {/if}
     <p class="mt-4 text-xs text-muted">{t("resSource")}{#if (matches.data ?? []).some((m) => m.result_source)} {t("resWikiNote")}{/if}</p>
