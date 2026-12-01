@@ -9,6 +9,9 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Page d'un championnat : classement et, quand chaque but a un buteur, meilleurs buteurs passent avant la liste des clubs.
+- La liste des joueurs s'ouvre sur les cinq grands championnats et les clubs prioritaires.
+- Fiche club : championnat nommé comme dans l'application, ligne GPS retirée. Pays de naissance dans la langue de l'application.
 - Filtre des nationalités d'un effectif : noms de pays dans la langue de l'application au lieu des codes bruts.
 - Les fiches joueur renvoient vers Transfermarkt et FBref (identifiants de Wikidata).
 - Frise de carrière : les passages dans un même club, équipe réserve comprise (Marseille B et Marseille), ne font qu'une barre.

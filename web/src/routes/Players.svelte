@@ -67,6 +67,11 @@
     && (!abroad || (r.nat_flag && homeFlag(r) && r.nat_flag !== homeFlag(r)))
     && ((!ageMin && !ageMax) || (age(r) != null && (!ageMin || age(r)! >= +ageMin) && (!ageMax || age(r)! <= +ageMax)));
   const rows = $derived(all.filter((r) => match(r)));
+  const BIG_FIVE = new Set(["FRA-L1", "ENG-PL", "ITA-SA", "ESP-LL", "DEU-BL"]);
+  const PRIORITY = new Set(["Sporting CP", "S.L. Benfica", "FC Porto", "AFC Ajax", "PSV Eindhoven", "Feyenoord", "Club Brugge KV", "RSC Anderlecht",
+    "Galatasaray S.K. (football)", "Fenerbahçe S.K. (football)", "Beşiktaş J.K.", "Trabzonspor"]);
+  // Sans autre tri demandé, on ouvre sur les joueurs les plus suivis et non sur le premier nom du monde par ordre alphabétique.
+  const rank = (r: Row) => (BIG_FIVE.has(r.competition) ? 0 : PRIORITY.has(r.club) ? 1 : 2);
   const ORDER = { GK: 0, DF: 1, MF: 2, FW: 3 } as Record<string, number>;
   const sorted = $derived.by(() => {
     const dir = desc ? -1 : 1;
@@ -77,7 +82,7 @@
       : sort === "pos" ? ((ORDER[a.position] ?? 9) - (ORDER[b.position] ?? 9)) || byName(a, b)
       : sort === "club" ? clubName(clubOf(a.club)).localeCompare(clubName(clubOf(b.club)), app.lang) || byName(a, b)
       : byName(a, b);
-    return [...rows].sort((a, b) => dir * cmp(a, b));
+    return [...rows].sort((a, b) => (sort === "name" ? rank(a) - rank(b) : 0) || dir * cmp(a, b));
   });
   const sortBy = (k: SortKey) => { if (sort === k) desc = !desc; else { sort = k; desc = false; } };
 
@@ -127,7 +132,7 @@
 <!-- Barre d'outils : recherche, saison, nationalité ; poste en boutons ; âge ; filtres actifs en pastilles -->
 <!-- Sur téléphone : recherche pleine largeur, saison et nationalité côte à côte, poste sur une ligne (sans compteurs), âge et « hors de leur pays » derrière « Plus de filtres ». -->
 <div class="card mt-5 grid gap-2.5 p-3 sm:mt-6 sm:gap-4 sm:p-4">
-  <div class="grid grid-cols-[7.25rem_minmax(0,1fr)] gap-2.5 md:grid-cols-[minmax(0,1.4fr)_9rem_minmax(0,1fr)] md:gap-3">
+  <div class="grid grid-cols-[6.75rem_minmax(0,1fr)] gap-2.5 md:grid-cols-[minmax(0,1.4fr)_9rem_minmax(0,1fr)] md:gap-3">
     <label class="relative col-span-2 block md:col-span-1">
       <span class="sr-only">{t("plSearch")}</span>
       <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg>

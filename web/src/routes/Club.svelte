@@ -228,10 +228,8 @@
     add(t("city"), w.city);
     add(t("founded"), fmtFounded(w.founded));
     add(t("stadium"), w.stadium ? w.stadium + (w.stadium_capacity ? `, ${Number(w.stadium_capacity).toLocaleString(app.lang)} ${t("capacity")}` : "") : "");
-    add(t("league"), w.league ? w.league + (w.division ? `, ${t("division")} ${w.division}` : "") : "", undefined, leagueCode ? href("competition", leagueCode) : undefined);
+    add(t("league"), leagueCode ? compName(leagueCode) : w.league, undefined, leagueCode ? href("competition", leagueCode) : undefined);
     add(t("website"), w.website ? String(w.website).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : "", w.website);
-    if (w.lat != null && w.lon != null)
-      add("GPS", `${t("map")} (${w.lat.toFixed(3)}, ${w.lon.toFixed(3)})`, `https://www.openstreetmap.org/?mlat=${w.lat}&mlon=${w.lon}#map=14/${w.lat}/${w.lon}`);
     return items;
   });
   const external = $derived(d?.w ? [

@@ -13,6 +13,7 @@
   import Trophy from "../components/Trophy.svelte";
     import Badge from "../components/Badge.svelte";
   import LeagueTrends from "../components/LeagueTrends.svelte";
+  import LeagueSummary from "../components/LeagueSummary.svelte";
 
   let { code, slug }: { code: string; slug?: string } = $props();
   import Results from "../components/Results.svelte";
@@ -102,6 +103,7 @@
         {/each}
       </p>
     {/if}
+    <LeagueSummary {code} season={label} />
     <h2 class="mt-7 mb-3 text-xl font-bold">{t("clubsOfSeason")} {label}</h2>
     {#if clubs.loading && !clubs.data}
       <Spinner />

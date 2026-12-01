@@ -107,10 +107,17 @@
     const now = d.p.last === d.p.latest;
     if (now && d.p.num) out.push({ k: "num", label: t("factNumber"), value: String(d.p.num) });
     if (d.p.pos) out.push({ k: "pos", label: t("position"), value: t("pos1_" + d.p.pos) });
-    if (d.profile?.birth_place) out.push({ k: "bp", label: t("birthPlace"), value: d.profile.birth_place });
+    if (d.profile?.birth_place) out.push({ k: "bp", label: t("birthPlace"), value: birthPlace(d.profile.birth_place) });
     if (totals) { out.unshift({ k: "goals", label: t("sumGoals"), value: String(totals.goals), accent: true }); out.unshift({ k: "apps", label: t("sumApps"), value: String(totals.apps), accent: true }); }
     return out;
   });
+  /** « Casablanca, Morocco » : la source est en anglais, le pays final est écrit dans la langue de l'application. */
+  function birthPlace(place: string): string {
+    const parts = place.split(", ");
+    const country = nationalTeam(parts[parts.length - 1]);
+    if (country.flag) parts[parts.length - 1] = country.name;
+    return parts.join(", ");
+  }
   const kit = $derived((String(d?.p.club ? clubOf(d.p.club).colors_hex ?? "" : "").split(/\s*\|\s*/)).filter((c: string) => /^#[0-9a-fA-F]{6}$/.test(c)));
   const isPhone = $derived(typeof matchMedia === "function" && matchMedia("(max-width: 639px)").matches);
   // Sélection A uniquement (les équipes de jeunes ont leurs propres lignes dans le tableau).

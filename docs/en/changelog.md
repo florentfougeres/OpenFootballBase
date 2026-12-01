@@ -9,6 +9,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- League page: table and, when every goal has a scorer, top scorers come before the list of clubs.
+- Players list opens on the five big championships and priority clubs.
+- Club page: league named as in the app, the GPS line is gone. Birth country in the app's language.
 - Squad nationality filter: country names in the app's language instead of raw codes.
 - Player pages link to Transfermarkt and FBref (identifiers from Wikidata).
 - Career timeline: spells at the same club, reserve team included (Marseille B and Marseille), are one bar.
