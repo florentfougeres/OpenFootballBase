@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-01
+- Tournois de sélections : classements des poules, feuilles de match (compositions, cartons, affluence, arbitre), chiffres et meilleurs buteurs de chaque édition.
 - Palmarès : le vainqueur de chaque saison en cartes d'écussons (ou en liste), sans zone qui défile à l'intérieur de la page.
 - Pages de compétition : un en-tête compact en une seule carte (logo, titre, saison, suivre, vues), comme la fiche joueur.
 - Coupes : un tableau de phase finale (deux moitiés qui se rejoignent en finale, champion et petite finale au centre) ouvre les résultats de la Coupe du monde, de l'Euro, de la Ligue des champions et des autres coupes.

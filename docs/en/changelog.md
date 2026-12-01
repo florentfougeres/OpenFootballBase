@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-01
+- National tournaments: group tables, match sheets (line-ups, cards, attendance, referee) and each edition's figures and top scorers.
 - Honours: winners of each season as crest cards (or a list), without a scrolling box inside the page.
 - Competition pages: a single compact header card (logo, title, season, follow, views), like the player page.
 - Cups: a knockout bracket (two halves meeting in the final, champion and third place in the middle) opens the results of the World Cup, Euro, Champions League and other cups.
