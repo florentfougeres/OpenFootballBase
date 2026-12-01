@@ -43,6 +43,11 @@
     }
     const national = app.has.national ? await q(`SELECT years_raw, team_name, team_link, caps, goals FROM national
         WHERE COALESCE(player_qid, 'name:' || player) = ? ORDER BY seq`, [key]) : [];
+    const ids = p.qid && app.has.player_external_id ? (await q(`SELECT transfermarkt_id, fbref_id FROM player_external_id WHERE player_qid = ?`, [p.qid]))[0] : null;
+    const external = [
+      ids?.transfermarkt_id && ["Transfermarkt", `https://www.transfermarkt.com/-/profil/spieler/${enc(ids.transfermarkt_id)}`],
+      ids?.fbref_id && ["FBref", `https://fbref.com/en/players/${enc(ids.fbref_id)}/`],
+    ].filter(Boolean) as [string, string][];
     const statClub = app.has.stat_club ? await q(`SELECT c.seq, c.club, c.club_link, c.club_qid, w.logo_url AS club_logo, w.colors_hex AS club_colors, c.season, c.division,
         c.competition_group, c.apps, c.goals, c.assists FROM stat_club c LEFT JOIN club w ON w.wikidata_qid = c.club_qid
         WHERE COALESCE(c.player_qid, 'name:' || c.player) = ? ORDER BY c.seq`, [key]) : [];
@@ -57,7 +62,7 @@
       const c = (await q(`SELECT * FROM coach_profile WHERE coach_qid = ?`, [p.qid]))[0];
       if (c?.photo_url) profile = { ...(profile ?? {}), photo_url: c.photo_url, photo_page: c.photo_page, photo_license: c.photo_license, photo_author: c.photo_author };
     }
-    return { p, birth, profile, career, national, statClub, statNat, statSource, urls, coach };
+    return { p, birth, profile, career, national, statClub, statNat, statSource, urls, coach, external };
   });
   const d = $derived(res.data);
   const statRows = $derived((d?.statClub ?? []).map((r: any) => ({ ...r, club: loanClub(String(r.club ?? ""), t("loanTag")) })));
@@ -115,10 +120,21 @@
     // Les années de l'infobox sont des années de calendrier : « 2018–2024 » = de l'été 2018 à l'été 2024, soit 6 ans ; un passage d'une seule année vaut 1 an.
     const spells = (d?.career ?? []).filter((r: any) => r.start_year != null).map((r: any) => ({ ...r, dur: Math.max(1, (r.end_year ?? new Date().getFullYear()) - r.start_year) }));
     if (spells.length < 2) return null;
+    // Même club (équipe réserve comprise : « Marseille B » puis ou pendant « Marseille ») : des passages qui se suivent ou se chevauchent ne font qu'une barre.
+    const merged: any[] = [];
+    for (const r of [...spells].sort((a: any, b: any) => a.start_year - b.start_year || a.dur - b.dur)) {
+      const k = r.club_qid ?? r.club_link;
+      const prev = k && merged.find((m) => m.k === k && m.loan === r.loan && r.start_year <= m.start_year + m.dur);
+      const part = `${r.club_name} ${r.years_raw}`;
+      if (!prev) { merged.push({ ...r, k, parts: [part] }); continue; }
+      prev.dur = Math.max(prev.start_year + prev.dur, r.start_year + r.dur) - prev.start_year;
+      prev.parts.push(part);
+      if (r.club_name.length < prev.club_name.length) prev.club_name = r.club_name;           // le nom de l'équipe première, sans « B »
+    }
     const min = Math.min(...spells.map((r: any) => r.start_year)), max = Math.max(...spells.map((r: any) => r.start_year + r.dur));
     const span = Math.max(1, max - min);
     const lanes: number[] = [];                                   // fin du dernier passage de chaque ligne
-    const bars = [...spells].sort((a: any, b: any) => a.start_year - b.start_year || a.dur - b.dur).map((r: any) => {
+    const bars = merged.map((r: any) => {
       let lane = lanes.findIndex((e) => e <= r.start_year);
       if (lane < 0) { lane = lanes.length; lanes.push(0); }
       lanes[lane] = r.start_year + r.dur;
@@ -210,6 +226,10 @@
         {/each}
       </dl>
     {/if}
+    {#if d.external.length}
+      <p class="flex flex-wrap items-center gap-x-4 border-t border-line/60 px-4 py-1 text-sm sm:px-6"><span class="text-muted">{t("externalIds")}</span>
+        {#each d.external as [label, url] (label)}<a class="link inline-flex min-h-10 items-center gap-1" href={url} target="_blank" rel="noopener">{label}<span aria-hidden="true">↗</span></a>{/each}</p>
+    {/if}
     {#if d.profile?.photo_url && !photoFailed}
       <p class="border-t border-line/60 px-4 py-2 text-[0.7rem] text-muted sm:px-6"><a class="link" href={d.profile.photo_page} target="_blank" rel="noopener">{t("photoBy")} : {d.profile.photo_author || "Wikipedia / Commons"}{d.profile.photo_license ? `, ${d.profile.photo_license}` : ""}</a></p>
     {/if}
@@ -256,7 +276,7 @@
         {#each timeline.ticks as tk}<span class="absolute top-0 h-full border-l border-dashed border-line" style:left="{tk.left}%" aria-hidden="true"></span>{/each}
         {#each timeline.bars as b (b.seq)}
           <div role="listitem" class="absolute flex h-10 items-center gap-1.5 overflow-hidden rounded-lg border px-1.5 text-sm font-medium {b.loan ? 'border-dashed border-info bg-info-soft' : 'border-accent/50 bg-accent-soft'}"
-            style:left="{b.left}%" style:width="{b.width}%" style:top="{b.lane * 2.75}rem" title="{b.club_name}, {b.years_raw}{b.loan ? ' (' + t('tlLoan') + ')' : ''}">
+            style:left="{b.left}%" style:width="{b.width}%" style:top="{b.lane * 2.75}rem" title="{b.parts.join(', ')}{b.loan ? ' (' + t('tlLoan') + ')' : ''}">
             <Logo club={{ logo_url: b.club_logo, colors_hex: b.club_colors, club_name: b.club_name }} size={22} />
             <span class="truncate">{b.club_name}</span>
           </div>
