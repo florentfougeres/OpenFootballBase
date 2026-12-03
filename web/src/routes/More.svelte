@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { app, href, t } from "../lib/app.svelte";
+  import { href, t } from "../lib/app.svelte";
 
   // « Plus » : l'onglet de la barre du bas sur mobile qui réunit ce qui n'a pas sa place dans les quatre autres (composition, suivis, pages du site, réglages).
   const row = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left no-underline transition hover:bg-surface-2 active:bg-surface-2";
   const items = $derived([
-    ...(app.has.selection_match ? [{ label: t("selTitle"), to: href("selection"), d: "M12 3 5 5.5V11c0 4.2 2.8 7.4 7 9 4.2-1.6 7-4.8 7-9V5.5z" }] : []),
     { label: t("lineupTitle"), to: href("lineup"), d: "M4 4h16v16H4zM4 12h16M12 4v16" },
     { label: t("follows"), to: href("follows"), d: "M6.5 3.5h11v17L12 16.8l-5.5 3.7z" },
     { label: t("balloon"), to: href("ballon-dor"), d: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H5.5a2 2 0 0 0 0 4H8M16 6h2.5a2 2 0 0 1 0 4H16M12 13v4M8.5 20h7M10 17h4" },

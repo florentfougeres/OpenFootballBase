@@ -1,6 +1,6 @@
 <script lang="ts">
   import Trophy from "../components/Trophy.svelte";
-  import { app, countryOf, enc, href, isArea, t, type Row } from "../lib/app.svelte";
+  import { app, countryOf, enc, href, isArea, route, t, type Row } from "../lib/app.svelte";
   import { nationalTeam } from "../lib/format";
   import Flag from "../components/Flag.svelte";
   import { q } from "../lib/db";
@@ -15,7 +15,7 @@
   import ErrorBox from "../components/ErrorBox.svelte";
 
   // Deux vues : les compétitions de CLUBS (par confédération, puis le monde) et celles des ÉQUIPES NATIONALES.
-  let view = $state<"clubs" | "national">("clubs");
+  let view = $state<"clubs" | "national">(route.parts[1] === "national" ? "national" : "clubs");
 
   const latest = resource(async () => Object.fromEntries((await q(`SELECT cs.competition, cs.season, count(*) AS clubs FROM club_season cs
       JOIN (SELECT competition, max(season) AS season FROM club_season GROUP BY competition) m
@@ -147,6 +147,13 @@
   {/if}
 {:else}
   <p class="mt-5 max-w-3xl text-sm text-muted">{t("compNationalLead")}</p>
+  {#if app.has.selection_match}
+    <a class="card mt-6 flex min-h-16 max-w-xl items-center gap-3 px-4 py-3 no-underline transition hover:bg-surface-2" href={href("selection")}>
+      <Flag code="fr" label="France" size={32} />
+      <span class="min-w-0 flex-1"><span class="block text-lg font-bold">{t("selTitle")}</span><span class="block text-sm text-muted">{t("selLead")}</span></span>
+      <span class="text-muted" aria-hidden="true">›</span>
+    </a>
+  {/if}
   {#if of.loading && !of.data}
     <Spinner />
   {:else if !nationalN}

@@ -1,6 +1,6 @@
 <script lang="ts">
   import NotFound from "../components/NotFound.svelte";
-  import { app, countryOf, href, t, type Row } from "../lib/app.svelte";
+  import { app, countryOf, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
   import Crumbs from "../components/Crumbs.svelte";
@@ -43,13 +43,6 @@
   {:else if res.loading && !res.data}
     <Spinner />
   {:else if res.data}
-    {#if code === "FRA" && app.has.selection_match}
-      <a class="card mt-6 flex min-h-16 items-center gap-3 px-4 py-3 no-underline transition hover:bg-surface-2" href={href("selection")}>
-        <Flag code="fr" label="France" size={32} />
-        <span class="min-w-0 flex-1"><span class="block text-lg font-bold">{t("selTitle")}</span><span class="block text-sm text-muted">{t("selLead")}</span></span>
-        <span class="text-muted" aria-hidden="true">›</span>
-      </a>
-    {/if}
     <h2 class="mt-8 mb-3 text-xl font-bold">{t("competitions")}</h2>
     <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {#each res.data.comps as x (x.code)}

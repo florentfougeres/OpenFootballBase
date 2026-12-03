@@ -5,6 +5,7 @@
   import { resource } from "../lib/resource.svelte";
   import { natLabel } from "../lib/format";
   import CompHeader from "../components/CompHeader.svelte";
+  import Crumbs from "../components/Crumbs.svelte";
   import ErrorBox from "../components/ErrorBox.svelte";
   import Flag from "../components/Flag.svelte";
   import NotFound from "../components/NotFound.svelte";
@@ -127,6 +128,7 @@
   </div>
 {/snippet}
 
+<Crumbs trail={[{ label: t("allComps"), to: href("competitions") }, { label: t("compNational"), to: href("competitions", "national") }]} />
 {#if data.error}
   <ErrorBox message={data.error} />
 {:else if data.loading && !d}

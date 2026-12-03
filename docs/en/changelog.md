@@ -8,6 +8,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 
 ## Site and tooling
 
+### 2026-12-03
+- France national team: the section now lives under Competitions › National teams (it left the sidebar, the More menu and the country page).
+
 ### 2026-12-01
 - France national team: a new section (sidebar, More menu and France's country page) with every match since 2000, goalscorers and players, caps and goals per player, gathering squads since 2011, the head coach of each match and the record by year, opponent and head coach (needs the next data release).
 - Maps: a tab left open across a site update reloads itself instead of saying the map could not load, and a failed load is retried on the next map.
