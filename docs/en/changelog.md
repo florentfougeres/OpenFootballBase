@@ -9,6 +9,10 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-07
+- Club page on a phone: the tab is called Honours in full, as on a player page (relevant in French, where it read "Titres").
+- On a phone, the page no longer zooms (pinch, double tap), like an app; maps still zoom.
+- Player page: the header only says who the player is, and the tabs come right below it. A new **Profile** tab gathers the facts, the current season and the latest matches; then Career, Statistics and Honours.
+- Maps (a player's path, a squad's former clubs): on a phone, a button opens the map full screen, movable with one finger.
 - Squad map: a heading says what is shown, with two choices (all former clubs, or just before joining); only spells before joining the club count.
 - Player page: the club under the name is no longer the last known squad shown as current. For a player missing from this season's squads, it is the club their career gives as ongoing, otherwise "Last known club" with the year.
 - Where a squad comes from: a map view in the Squad tab of a club shows the clubs its players played for before, with the list of clubs and players.

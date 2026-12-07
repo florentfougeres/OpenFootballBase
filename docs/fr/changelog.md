@@ -9,6 +9,10 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-07
+- Fiche club sur téléphone : l'onglet « Titres » s'appelle « Palmarès », comme sur la fiche joueur.
+- Sur téléphone, la page ne se zoome plus (pincement, double tap), comme une app ; les cartes se zooment toujours.
+- Fiche joueur : l'en-tête ne dit plus que qui est le joueur, et les onglets viennent juste dessous. Un nouvel onglet **Profil** rassemble les faits, la saison en cours et les derniers matchs ; puis Parcours, Statistiques et Palmarès.
+- Cartes (parcours d'un joueur, anciens clubs d'un effectif) : sur téléphone, un bouton ouvre la carte en plein écran, déplaçable avec un seul doigt.
 - Carte de l'effectif : un titre dit ce qui est montré, avec deux choix (tous les anciens clubs, ou juste avant l'arrivée) ; seuls les passages antérieurs à l'arrivée au club comptent.
 - Fiche joueur : le club sous le nom n'est plus celui du dernier effectif connu présenté comme actuel. Pour un joueur absent des effectifs de la saison en cours, c'est le club que sa carrière donne en cours, sinon « Dernier club connu » avec l'année.
 - D'où vient un effectif : une vue carte dans l'onglet Effectif d'un club montre les clubs où ses joueurs sont passés, avec la liste des clubs et des joueurs.

@@ -205,17 +205,18 @@
     return { apps: clubApps + natApps, goals: clubGoals + natGoals, clubApps, clubGoals, natApps, natGoals, hasNat: !!senior };
   });
 
-  // Trois vues : Parcours (clubs puis sélections), Stats et Palmarès. L'onglet est dans l'adresse (`?tab=`) : partageable, et le retour du navigateur le restitue.
+  // Quatre vues : Profil (faits, saison, derniers matchs), Parcours (clubs puis sélections), Statistiques et Palmarès. L'onglet est dans l'adresse (`?tab=`) : partageable, et le retour du navigateur le restitue.
   // Une vue sans donnée n'a pas d'onglet ; le palmarès se charge à part (PlayerHonours) et signale par `honoursHas` s'il a quelque chose à montrer.
-  type Tab = "coach" | "path" | "stats" | "honours";
+  type Tab = "profile" | "coach" | "path" | "stats" | "honours";
+  const TAB_LABEL: Record<Tab, string> = { profile: "plProfile", coach: "coachRole", path: "tlTitle", stats: "plStats", honours: "honours" };
   const job = $derived(d?.coach ? currentJob(d.coach) : null);
   const retired = $derived(!!d && d.p.last !== d.p.latest);
   let honoursHas = $state(false);
   $effect(() => { key; honoursHas = false; });
-  const tabs = $derived<Tab[]>([...(d?.coach ? (["coach"] as Tab[]) : []), "path", ...(d?.statClub.length ? (["stats"] as Tab[]) : []), ...(honoursHas ? (["honours"] as Tab[]) : [])]);
+  const tabs = $derived<Tab[]>(["profile", ...(d?.coach ? (["coach"] as Tab[]) : []), "path", ...(d?.statClub.length ? (["stats"] as Tab[]) : []), ...(honoursHas ? (["honours"] as Tab[]) : [])]);
   const tab = $derived.by<Tab>(() => {
     const want = route.query.get("tab") as Tab | null;
-    return want && tabs.includes(want) ? want : d?.coach && job && retired ? "coach" : "path";      // entraîneur en poste : on arrive sur ce qu'il fait aujourd'hui
+    return want && tabs.includes(want) ? want : d?.coach && job && retired ? "coach" : "profile";      // entraîneur en poste : on arrive sur ce qu'il fait aujourd'hui
   });
   const setTab = (v: Tab) => {
     const qs = new URLSearchParams(route.query);
@@ -232,7 +233,7 @@
 {:else if !d}
   <NotFound message={t("noResult")} />
 {:else}
-  <!-- Un seul bandeau, sur le modèle de la fiche club : la couleur du club en liseré, l'identité (photo, nom, club) puis les faits en valeur d'abord, libellé dessous. -->
+  <!-- Le bandeau ne dit que qui c'est (couleur du club en liseré, photo, nom, club), pour que les onglets viennent juste dessous. -->
   <header class="card overflow-hidden">
     {#if kit[0]}<div class="flex h-1.5 border-b border-line" aria-hidden="true"><span class="flex-1" style:background={kit[0]}></span>{#if kit[1]}<span class="w-1/3" style:background={kit[1]}></span>{/if}</div>{/if}
     <div class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-6" style:background={kit[0] ? `color-mix(in oklab, ${kit[0]} 9%, var(--surface))` : "var(--surface)"}>
@@ -269,24 +270,29 @@
         {/if}
       </div>
     </div>
-    {#if facts.length}
-      <dl class="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line/60 px-4 py-5 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] sm:px-6">
-        {#each facts as f (f.k)}
-          <div class="flex min-w-0 flex-col-reverse justify-end gap-0.5 {f.k === 'bp' ? 'col-span-2' : ''}">
-            <dt class="text-sm text-muted">{f.label}</dt>
-            <dd class="flex items-center gap-2 text-lg font-semibold leading-tight {f.accent ? 'text-accent' : ''}">{#if f.flag}<Flag code={f.flag} label={f.value} />{/if}<span class="min-w-0 text-balance">{f.value}</span></dd>
-            {#if f.sub}<dd class="text-xs tabular-nums text-muted order-first">{f.sub}</dd>{/if}
-          </div>
-        {/each}
-      </dl>
-    {/if}
   </header>
 
-  {#if tabs.length > 1}
-    <!-- Collante sous la barre du haut (mobile) : on change de vue sans remonter. Fond plein, pas de flou. -->
-    <div class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mt-3 bg-bg px-4 py-2 sm:mx-0 sm:px-0 lg:top-0">
-      <Segmented label={t("plViews")} idPrefix="ptab" value={tab} onselect={setTab}
-        items={tabs.map((v) => ({ key: v, label: t(v === "coach" ? "coachRole" : v === "path" ? "tlTitle" : v === "stats" ? "tabStats" : "honours") }))} />
+  <!-- Collante sous la barre du haut (mobile) : on change de vue sans remonter. Fond plein, pas de flou. -->
+  <div class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mt-3 bg-bg px-4 py-2 sm:mx-0 sm:px-0 lg:top-0">
+    <Segmented label={t("plViews")} idPrefix="ptab" value={tab} onselect={setTab} items={tabs.map((v) => ({ key: v, label: t(TAB_LABEL[v]) }))} />
+  </div>
+
+  {#if tab === "profile"}
+    <div role="tabpanel" id="ppanel-profile" aria-labelledby="ptab-profile">
+      {#if facts.length}
+        <!-- Les faits en valeur d'abord, libellé dessous. -->
+        <dl class="card mt-1 grid grid-cols-2 gap-x-6 gap-y-5 px-4 py-5 sm:mt-3 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] sm:px-6">
+          {#each facts as f (f.k)}
+            <div class="flex min-w-0 flex-col-reverse justify-end gap-0.5 {f.k === 'bp' ? 'col-span-2' : ''}">
+              <dt class="text-sm text-muted">{f.label}</dt>
+              <dd class="flex items-center gap-2 text-lg font-semibold leading-tight {f.accent ? 'text-accent' : ''}">{#if f.flag}<Flag code={f.flag} label={f.value} />{/if}<span class="min-w-0 text-balance">{f.value}</span></dd>
+              {#if f.sub}<dd class="text-xs tabular-nums text-muted order-first">{f.sub}</dd>{/if}
+            </div>
+          {/each}
+        </dl>
+      {/if}
+      <!-- Grand écran : la saison et les derniers matchs côte à côte. -->
+      <div class="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6"><PlayerNow qid={d.p.qid ?? null} statClub={statRows} /></div>
     </div>
   {/if}
 
@@ -298,14 +304,11 @@
   {/if}
 
   {#if tab === "path"}
-  <div role="tabpanel" id="ppanel-path" aria-labelledby={tabs.length > 1 ? "ptab-path" : undefined}>
-  <!-- Grand écran : la carrière et les sélections à gauche (c'est ce qu'on vient voir), la saison et les derniers matchs à droite. -->
-  <div class="lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-x-6">
-  <div class="min-w-0">
+  <div role="tabpanel" id="ppanel-path" aria-labelledby="ptab-path">
   {#if d.career.length || d.national.length}
     {@const asTimeline = timeline && careerView === "timeline" && d.career.length > 0}
     {@const asMap = trip && careerView === "map"}
-    <section class="card mt-4 overflow-hidden sm:mt-6">
+    <section class="card mt-1 overflow-hidden sm:mt-3">
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <h2 class="text-lg font-bold">{t("carTitle")}</h2>
         {#if timeline || trip}
@@ -348,9 +351,6 @@
   {:else}
     <p class="mt-6 text-muted">{t("noCareer")}</p>
   {/if}
-  </div>
-  <div class="min-w-0"><PlayerNow qid={d.p.qid ?? null} statClub={statRows} /></div>
-  </div>
   </div>
   {/if}
 

@@ -86,7 +86,8 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); opaci
 @media (max-width: 767px) {
   input, select, textarea { font-size: 16px; }
 }
-html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+/* Comme une app : la page ne se zoome pas (pincement, double tap). iOS ignore `user-scalable=no`, c'est `touch-action` qui le bloque ; les cartes gèrent leurs propres gestes. */
+html { -webkit-text-size-adjust: 100%; touch-action: pan-x pan-y; }
 
 /* Cartes MapLibre (Explorer, fiche club) : commandes de zoom et attribution au thème de l'app, cible tactile de 44 px. */
 .map-themed .maplibregl-ctrl-group { background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: none; overflow: hidden; }

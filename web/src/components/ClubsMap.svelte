@@ -29,6 +29,18 @@
   let host: HTMLDivElement | undefined = $state();
   let failed = $state(false);
   let arrange = $state.raw<(() => void) | null>(null);
+  // Téléphone : la carte peut prendre tout l'écran. En CSS plutôt qu'avec l'API plein écran, que l'iPhone n'offre pas pour une carte.
+  let full = $state(false);
+  let current = $state.raw<{ map: any; frame: () => void } | null>(null);
+  $effect(() => {
+    const c = current, on = full;
+    if (!on) return;
+    const root = document.documentElement;
+    root.style.overflow = "hidden";
+    c?.map.cooperativeGestures.disable();                       // plein écran : un seul doigt suffit, il n'y a plus de page à faire défiler
+    requestAnimationFrame(() => c?.frame());
+    return () => { root.style.overflow = ""; c?.map.cooperativeGestures.enable(); requestAnimationFrame(() => c?.frame()); };
+  });
 
   $effect(() => {
     if (!host) return;
@@ -48,9 +60,10 @@
           const [w, e] = cut(list.map((s) => s.lon)), [so, no] = cut(list.map((s) => s.lat));
           bounds.extend([w, so]); bounds.extend([e, no]);
         } else for (const s of list) bounds.extend([s.lon, s.lat]);
+        const fit = { padding: { top: 44, bottom: 52, left: 44, right: 56 }, maxZoom: 6.5 };
         map = new maplibre.Map({
           container: el, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true,
-          maxZoom: 11, style: dark ? STYLE_BARE.dark : STYLE_BARE.light, bounds, fitBoundsOptions: { padding: { top: 44, bottom: 52, left: 44, right: 56 }, maxZoom: 6.5 },
+          maxZoom: 11, style: dark ? STYLE_BARE.dark : STYLE_BARE.light, bounds, fitBoundsOptions: fit,
           locale: fr
             ? { "CooperativeGesturesHandler.WindowsHelpText": "Ctrl + molette pour zoomer", "CooperativeGesturesHandler.MacHelpText": "⌘ + molette pour zoomer", "CooperativeGesturesHandler.MobileHelpText": "Utilisez deux doigts pour déplacer la carte" }
             : undefined,
@@ -122,6 +135,8 @@
         map.on("zoomend", place);
         map.on("resize", place);
         arrange = place;
+        const m = map;
+        current = { map: m, frame: () => { m.resize(); m.fitBounds(bounds, { ...fit, duration: 0 }); place(); } };
 
         unwatch = watchTheme(() => { const d = isDark(); if (d !== dark) { dark = d; map.setStyle(d ? STYLE_BARE.dark : STYLE_BARE.light, { diff: false }); } });
       } catch (e) {
@@ -132,7 +147,7 @@
 
     io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { io?.disconnect(); start(); } }, { rootMargin: "200px" });
     io.observe(el);
-    return () => { off = true; arrange = null; io?.disconnect(); unwatch?.(); map?.remove(); };
+    return () => { off = true; arrange = null; current = null; full = false; io?.disconnect(); unwatch?.(); map?.remove(); };
   });
 
   // Placement initial, puis à chaque changement du club choisi, sans reconstruire la carte.
@@ -142,7 +157,17 @@
   });
 </script>
 
-<div class="relative overflow-hidden bg-surface-2 {flush ? '' : 'rounded-2xl border border-line'}" role="region" aria-label={label}>
-  <div bind:this={host} class="map-themed map-slim w-full {flush ? 'h-72 sm:h-96' : 'h-80 sm:h-[30rem]'}"></div>
+<svelte:window onkeydown={(e) => { if (e.key === "Escape") full = false; }} />
+
+<div class="{full ? 'fixed inset-0 z-[100]' : 'relative ' + (flush ? '' : ' rounded-2xl border border-line')} overflow-hidden bg-surface-2" role="region" aria-label={label}>
+  <div bind:this={host} class="map-themed map-slim w-full {full ? 'h-dvh' : flush ? 'h-72 sm:h-96' : 'h-80 sm:h-[30rem]'}"></div>
+  {#if current}
+    <button type="button" class="absolute left-2.5 z-10 grid size-11 place-items-center rounded-xl border border-line bg-surface/95 text-fg shadow-sm active:bg-surface-2 {full ? '' : 'sm:hidden'}"
+      style:top="max(0.625rem, env(safe-area-inset-top))" aria-label={full ? t("close") : t("mapFull")} onclick={() => (full = !full)}>
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d={full ? "M6 6l12 12M18 6L6 18" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} />
+      </svg>
+    </button>
+  {/if}
   {#if failed}<p class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted">{t("mapError")}</p>{/if}
 </div>
