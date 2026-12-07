@@ -9,6 +9,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-07
+- Player page on a phone: a shorter header, with the bookmark alone in its corner; Wikipedia, Transfermarkt and FBref are at the bottom of the Profile tab.
+- Club page: the teams of the league table and the next opponent are clickable, and the table is set like the one of the competition page.
+- Choosing how to display the career or the squad is now three small icons, so that it no longer looks like tabs inside a tab.
 - Club page on a phone: the tab is called Honours in full, as on a player page (relevant in French, where it read "Titres").
 - On a phone, the page no longer zooms (pinch, double tap), like an app; maps still zoom.
 - Player page: the header only says who the player is, and the tabs come right below it. A new **Profile** tab gathers the facts, the current season and the latest matches; then Career, Statistics and Honours.

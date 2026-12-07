@@ -9,6 +9,9 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-07
+- Fiche joueur sur téléphone : en-tête plus court, avec le signet seul dans son coin ; Wikipédia, Transfermarkt et FBref sont en bas de l'onglet Profil.
+- Fiche club : les équipes du classement et le prochain adversaire sont cliquables, et le classement est présenté comme celui de la page du championnat.
+- Le choix d'affichage de la carrière ou de l'effectif est maintenant trois petites icônes, pour ne plus ressembler à des onglets dans un onglet.
 - Fiche club sur téléphone : l'onglet « Titres » s'appelle « Palmarès », comme sur la fiche joueur.
 - Sur téléphone, la page ne se zoome plus (pincement, double tap), comme une app ; les cartes se zooment toujours.
 - Fiche joueur : l'en-tête ne dit plus que qui est le joueur, et les onglets viennent juste dessous. Un nouvel onglet **Profil** rassemble les faits, la saison en cours et les derniers matchs ; puis Parcours, Statistiques et Palmarès.

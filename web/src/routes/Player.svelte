@@ -20,6 +20,7 @@
   import PlayerNow from "../components/PlayerNow.svelte";
   import PlayerStats from "../components/PlayerStats.svelte";
   import Spinner from "../components/Spinner.svelte";
+  import ViewToggle from "../components/ViewToggle.svelte";
   import WikiButton from "../components/WikiButton.svelte";
 
   let { key }: { key: string } = $props();
@@ -138,7 +139,14 @@
     return fromSquad(t("lastSquadKnown"), String(d.p.last));
   });
   const kit = $derived(kitColours(home?.club.colors_hex ?? null));
-  const isPhone = $derived(typeof matchMedia === "function" && matchMedia("(max-width: 639px)").matches);
+  const followItem = $derived({ kind: "player" as const, id: key, label: d?.p.name ?? "", sub: natLabel, path: `player/${enc(key)}` });
+  // Wikipédia (dans la langue de l'application, sinon en anglais, qui est alors dit), puis Transfermarkt et FBref.
+  const links = $derived.by<[string, string][]>(() => {
+    const urls = d?.urls ?? {};
+    const lang = urls[app.lang] ? app.lang : urls.en ? "en" : Object.keys(urls)[0];
+    const wiki: [string, string][] = lang ? [[`${app.lang === "fr" ? "Wikipédia" : "Wikipedia"}${lang === app.lang ? "" : ` ${lang.toUpperCase()}`}`, urls[lang]]] : [];
+    return [...wiki, ...(d?.external ?? [])];
+  });
   // Sélection A uniquement (les équipes de jeunes ont leurs propres lignes dans le tableau).
   const senior = $derived(d?.national.find((r) => !/\bU\d{2}\b|under/i.test(r.team_name)) ?? null);
   // Frise : une barre par passage, positionnée sur l'axe des années ; les passages simultanés (prêt, équipe réserve) passent sur une autre ligne.
@@ -234,7 +242,9 @@
   <NotFound message={t("noResult")} />
 {:else}
   <!-- Le bandeau ne dit que qui c'est (couleur du club en liseré, photo, nom, club), pour que les onglets viennent juste dessous. -->
-  <header class="card overflow-hidden">
+  <header class="card relative overflow-hidden">
+    <!-- Téléphone : le signet seul dans le coin ; les liens externes sont en bas de l'onglet Profil, pour un en-tête court. -->
+    <div class="absolute right-1 top-2 sm:hidden"><FollowButton bare item={followItem} /></div>
     {#if kit[0]}<div class="flex h-1.5 border-b border-line" aria-hidden="true"><span class="flex-1" style:background={kit[0]}></span>{#if kit[1]}<span class="w-1/3" style:background={kit[1]}></span>{/if}</div>{/if}
     <div class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-6" style:background={kit[0] ? `color-mix(in oklab, ${kit[0]} 9%, var(--surface))` : "var(--surface)"}>
       {#if d.profile?.photo_url && !photoFailed}
@@ -243,7 +253,7 @@
           onerror={() => (photoFailed = true)} />
       {/if}
       <div class="min-w-0 flex-1">
-        <h1 class="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{d.p.name}</h1>
+        <h1 class="max-sm:pr-9 text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{d.p.name}</h1>
         {#if job && retired}
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
             <span class="text-muted">{t("coachRole")}</span>
@@ -261,9 +271,8 @@
         {/if}
         {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate">{d.profile.full_name}</p>{/if}
       </div>
-      <!-- Téléphone : deux icônes de 44 px (Suivre, Wikipédia) ; grand écran : boutons avec libellé. Les liens externes sont dessous : pas de bandeau à eux. -->
-      <div class="flex flex-col gap-1 max-sm:w-full sm:items-end sm:self-start">
-        <div class="flex items-center gap-2"><FollowButton compact={isPhone} item={{ kind: "player", id: key, label: d.p.name, sub: natLabel, path: `player/${enc(key)}` }} /><WikiButton compact={isPhone} urls={d.urls} kind="wikiPlayer" /></div>
+      <div class="flex flex-col items-end gap-1 self-start max-sm:hidden">
+        <div class="flex items-center gap-2"><FollowButton item={followItem} /><WikiButton urls={d.urls} kind="wikiPlayer" /></div>
         {#if d.external.length}
           <p class="flex flex-wrap items-center gap-x-4 text-sm"><span class="sr-only">{t("externalIds")}</span>
             {#each d.external as [label, url] (label)}<a class="link inline-flex min-h-10 items-center gap-1" href={url} target="_blank" rel="noopener">{label}<span aria-hidden="true">↗</span></a>{/each}</p>
@@ -293,6 +302,13 @@
       {/if}
       <!-- Grand écran : la saison et les derniers matchs côte à côte. -->
       <div class="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6"><PlayerNow qid={d.p.qid ?? null} statClub={statRows} /></div>
+      {#if links.length}
+        <ul class="mt-4 flex gap-2 sm:hidden" aria-label={t("externalIds")}>
+          {#each links as [label, url] (label)}
+            <li class="min-w-0 flex-1"><a class="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line bg-surface px-1 text-sm font-semibold text-muted no-underline active:bg-surface-2" href={url} target="_blank" rel="noopener">{label}<span aria-hidden="true">↗</span></a></li>
+          {/each}
+        </ul>
+      {/if}
     </div>
   {/if}
 
@@ -312,12 +328,8 @@
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <h2 class="text-lg font-bold">{t("carTitle")}</h2>
         {#if timeline || trip}
-          <div class="inline-flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label={t("viewMode")}>
-            {#each [["table", "tlTable"], ...(timeline ? [["timeline", "tlTimeline"]] : []), ...(trip ? [["map", "viewMap"]] : [])] as [v, k] (v)}
-              <button type="button" class="rounded-md px-3 py-1 text-sm font-medium transition {careerView === v ? 'bg-accent text-accent-fg' : 'text-muted hover:text-fg'}"
-                aria-pressed={careerView === v} onclick={() => setCareerView(v as CareerView)}>{t(k)}</button>
-            {/each}
-          </div>
+          <ViewToggle label={t("viewMode")} value={careerView} onselect={setCareerView}
+            items={[{ key: "table" as CareerView, label: t("tlTable"), icon: "list" }, ...(timeline ? [{ key: "timeline" as const, label: t("tlTimeline"), icon: "timeline" as const }] : []), ...(trip ? [{ key: "map" as const, label: t("viewMap"), icon: "map" as const }] : [])]} />
         {/if}
       </div>
       <div class="border-t border-line/60">

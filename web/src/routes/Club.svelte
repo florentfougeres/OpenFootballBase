@@ -18,6 +18,7 @@
   import WikiButton from "../components/WikiButton.svelte";
   import ClubMap from "../components/ClubMap.svelte";
   import SquadOrigins from "../components/SquadOrigins.svelte";
+  import ViewToggle from "../components/ViewToggle.svelte";
   import ClubOverview from "../components/ClubOverview.svelte";
   import ErrorBox from "../components/ErrorBox.svelte";
 
@@ -330,16 +331,8 @@
                 {#if nFilters}<span class="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-accent text-[0.625rem] font-bold text-accent-fg">{nFilters}</span>{/if}
               </button>
             {/if}
-            <div class="inline-flex shrink-0 rounded-xl border border-line bg-surface p-0.5" role="group" aria-label={t("viewMode")}>
-              {#each [["list", "viewList"], ["cards", "viewCards"], ["map", "viewMap"]] as [m, k]}
-                <button type="button" class="grid h-9 w-8 place-items-center rounded-[0.6rem] transition sm:size-8 {mode === m ? 'bg-accent text-accent-fg' : 'text-muted hover:text-fg'}" aria-pressed={mode === m} aria-label={t(k)} title={t(k)}
-                  onclick={() => setMode(m as Mode)}>
-                  <svg viewBox="0 0 24 24" class="size-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    {#if m === "list"}<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />{:else if m === "map"}<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14" />{:else}<rect x="4" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" />{/if}
-                  </svg>
-                </button>
-              {/each}
-            </div>
+            <ViewToggle label={t("viewMode")} value={mode} onselect={setMode}
+              items={[{ key: "list", label: t("viewList"), icon: "list" }, { key: "cards", label: t("viewCards"), icon: "cards" }, { key: "map", label: t("viewMap"), icon: "map" }]} />
           </div>
         {/if}
       </div>

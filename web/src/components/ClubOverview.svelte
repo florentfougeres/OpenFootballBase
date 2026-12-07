@@ -87,6 +87,15 @@
   const head = "mb-3 text-lg font-bold";
 </script>
 
+<!-- Même présentation que dans le classement d'un championnat ; une équipe qui a une fiche y mène. -->
+{#snippet team(c: Row, size: number)}
+  {#if c.wikipedia_title}
+    <a class="flex min-w-0 items-center gap-2.5 no-underline hover:text-accent" href={href("club", enc(c.wikipedia_title as string))}><Logo club={c} {size} /><span class="line-clamp-2 min-w-0 break-words leading-tight">{clubName(c)}</span></a>
+  {:else}
+    <span class="flex min-w-0 items-center gap-2.5"><Logo club={c} {size} /><span class="line-clamp-2 min-w-0 break-words leading-tight">{clubName(c)}</span></span>
+  {/if}
+{/snippet}
+
 {#if res.loading && !d}
   <div class="h-40 animate-pulse rounded-2xl bg-surface-2" aria-hidden="true"></div>
 {:else if d}
@@ -98,7 +107,7 @@
         <h2 id="ov-next" class={head}>{t("ovNext")}</h2>
         <div class="flex items-center gap-4">
           <div class="grid min-w-0 flex-1 gap-1">
-            <p class="flex items-center gap-2 text-lg font-bold"><Logo club={n.opp} size={32} /><span class="min-w-0 truncate">{clubName(n.opp)}</span></p>
+            <p class="text-lg font-bold">{@render team(n.opp, 32)}</p>
             <p class="text-sm text-muted">{compName(n.competition as string)}, {n.home ? t("ovHome") : t("ovAway")}</p>
           </div>
           <p class="shrink-0 text-right">
@@ -113,15 +122,15 @@
       <section class="{card}" aria-labelledby="ov-table">
         <h2 id="ov-table" class={head}>{t("resTable")} <span class="text-sm font-semibold text-muted">{season}</span></h2>
         <table class="tbl tbl-flush">
-          <thead><tr><th class="w-8">#</th><th>{t("resTeam")}</th><th class="num" title={t("resPlayed")}>{t("resP")}</th><th class="num">{t("resGD")}</th><th class="num">{t("resPts")}</th></tr></thead>
+          <thead><tr><th class="w-9 !pr-0">#</th><th>{t("resTeam")}</th><th class="num" title={t("resPlayed")}>{t("resP")}</th><th class="num">{t("resGD")}</th><th class="num">{t("resPts")}</th></tr></thead>
           <tbody>
             {#each around as { rank, line } (line.key)}
               <tr class="{line.key === club ? 'bg-accent-soft font-bold' : ''}" aria-current={line.key === club ? "true" : undefined}>
-                <td class="tabular-nums text-muted">{rank}</td>
-                <td><span class="flex min-w-0 items-center gap-2"><Logo club={line.club} size={20} /><span class="line-clamp-2 min-w-0 break-words leading-tight">{clubName(line.club)}</span></span></td>
+                <td class="!pr-0 tabular-nums"><span class="inline-grid size-6 place-items-center rounded-md text-xs font-bold {rank === 1 ? 'bg-accent text-accent-fg' : 'text-muted'}">{rank}</span></td>
+                <td class="w-full max-w-0 font-medium">{@render team(line.club, 22)}</td>
                 <td class="num tabular-nums">{line.p}</td>
                 <td class="num tabular-nums">{line.gf - line.ga > 0 ? "+" : ""}{line.gf - line.ga}</td>
-                <td class="num font-bold tabular-nums">{line.pts}</td>
+                <td class="num display text-base font-bold">{line.pts}</td>
               </tr>
             {/each}
           </tbody>
