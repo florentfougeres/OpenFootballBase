@@ -68,7 +68,8 @@
     const k = route.parts.slice(0, 2).join("/"); const dir = nav.dir;
     if (k === last) return;
     last = k;
-    if (!shell || !matchMedia("(max-width: 1023px)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // La composition est en plein écran : un glissement de la page l'enfermerait dans la hauteur du contenu le temps de l'animation.
+    if (!shell || k.startsWith("lineup") || !matchMedia("(max-width: 1023px)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     shell.animate([{ opacity: 0, transform: `translateX(${dir === "back" ? -28 : 28}px)` }, { opacity: 1, transform: "none" }], { duration: 250, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
   });
 </script>

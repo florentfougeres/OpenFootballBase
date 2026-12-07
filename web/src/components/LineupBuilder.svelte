@@ -4,8 +4,8 @@
   import { app, route, t } from "../lib/app.svelte";
   import type { Row } from "../lib/app.svelte";
   import { notify } from "../lib/toast.svelte";
-  import { DISPLAYS, FORMATION_NAMES, FORMATIONS, PATTERNS, decodeLineup, defaultStyle, emptyLineup, encodeLineup, roleLabel, type Display, type Line, type Lineup, type Style } from "../lib/lineup";
-  import { clubName, clubOf } from "../lib/format";
+  import { DISPLAYS, FORMATION_NAMES, FORMATIONS, PATTERNS, TAGS, decodeLineup, defaultStyle, emptyLineup, encodeLineup, roleLabel, type Display, type Line, type Lineup, type Style, type Tag, canvasPhotos } from "../lib/lineup";
+  import { ageAt, clubName, clubOf } from "../lib/format";
   import PosPill from "./PosPill.svelte";
   import Segmented from "./Segmented.svelte";
   import Sheet from "./Sheet.svelte";
@@ -13,7 +13,13 @@
   // Créateur de composition : on choisit une formation, puis un joueur de l'effectif pour chaque poste. La composition se partage par un lien (formation + joueurs dans l'adresse, sans compte) et s'exporte en image.
   // `rows` : les joueurs proposés (effectif d'un club) ; `find` : à défaut, une recherche dans toute la base ; `seed` : les joueurs déjà placés par le lien ouvert. `logo` et `colors` : le blason et les couleurs du club
   // (le club décide du style de départ). `base` : l'adresse (sans la composition) pour le lien de partage et la sauvegarde locale.
-  let { rows = [], find, seed = [], caption, logo = null, colors = [], base }: { rows?: Row[]; find?: (term: string, line: Line) => Promise<Row[]>; seed?: Row[]; caption: string; logo?: string | null; colors?: string[]; base: string } = $props();
+  // Téléphone : plein écran. `team` : l'équipe qui préremplit le terrain (nom, écusson) ; `onprefill` ouvre le choix d'une équipe, `onunfill` la retire.
+  let { rows = [], find, seed = [], caption, logo = null, colors = [], base, team = null, onprefill, onunfill, onexit, seasons = [], season = null, onseason }:
+    { rows?: Row[]; find?: (term: string, line: Line) => Promise<Row[]>; seed?: Row[]; caption: string; logo?: string | null; colors?: string[]; base: string;
+      team?: { name: string; image: string | null } | null; onprefill?: () => void; onunfill?: () => void; onexit?: () => void;
+      seasons?: string[]; season?: string | null; onseason?: (s: string) => void } = $props();
+
+  let desktop = $state(typeof matchMedia !== "undefined" && matchMedia("(min-width: 1024px)").matches);
 
   // Tous les joueurs rencontrés (proposés, trouvés, ou venus du lien) : la composition ne garde que leurs clés.
   // Le parent recrée le composant quand le club, la saison ou le lien changent : on ne lit donc ces listes qu'au départ.
@@ -23,7 +29,7 @@
 
   /** Style de départ : en mode « par club », les maillots aux couleurs du club ; sinon des ronds blancs avec les initiales (pas de numéro de maillot quand on pioche dans toute la base). */
   const clubStyle = (): Style => ({ ...defaultStyle(), marker: "jersey", color: colors[0], color2: colors[1] ?? "#ffffff" });
-  const firstDisplay: Display = untrack(() => (find ? "initials" : "number"));
+  const firstDisplay: Display = untrack(() => (!desktop ? "photo" : find ? "initials" : "number"));
   const firstStyle = (): Style => untrack(() => (!find && colors.length ? clubStyle() : defaultStyle()));
 
   // Sauvegarde locale (par adresse) : on retrouve sa composition après un rechargement ou une interruption. Un lien ouvert prime toujours.
@@ -41,7 +47,8 @@
   const start = (): Lineup => {
     const url = fromUrl(); if (url) return url;
     const saved = restore(); if (saved && saved.players.some(Boolean)) { restored = true; return saved; }
-    return { ...emptyLineup(undefined, firstDisplay), style: firstStyle() };
+    const fresh = { ...emptyLineup(undefined, firstDisplay), style: firstStyle() };
+    return untrack(() => (!desktop && team ? { ...fresh, players: eleven(fresh.formation) } : fresh));          // équipe choisie : le onze est posé d'emblée
   };
   let lineup = $state<Lineup>(start());
   $effect(() => { if (restored) { restored = false; notify(t("lineupRestored")); } });
@@ -89,16 +96,16 @@
     lineup = { ...lineup, formation: f, players: next, nums };
   }
 
-  function autoFill() {
-    const used = new Set<string>();
-    if (find) return;
-    const players = slots.map((s) => {
-      const pick = rows.find((r) => r.position === s.line && !used.has(r.key as string)) ?? null;
+  /** Un onze d'après l'effectif : à chaque poste, le joueur de la ligne qui a le plus joué (`weight`), sinon le premier de la liste. */
+  function eleven(formation: string): (string | null)[] {
+    const used = new Set<string>(), ranked = [...rows].sort((a, b) => Number(b.weight ?? 0) - Number(a.weight ?? 0));
+    return FORMATIONS[formation].map((s) => {
+      const pick = ranked.find((r) => r.position === s.line && !used.has(r.key as string)) ?? null;
       if (pick) used.add(pick.key as string);
       return (pick?.key as string | undefined) ?? null;
     });
-    lineup = { ...lineup, players };
   }
+  const autoFill = () => { if (!find) lineup = { ...lineup, players: eleven(lineup.formation) }; };
 
   // Photos : celles des fiches Wikipedia (`player_profile`), cherchées une fois pour les joueurs placés quand on choisit l'affichage « photo ».
   let photos = $state<Record<string, string>>({});
@@ -120,7 +127,7 @@
   const photoOf = (i: number) => (lineup.display === "photo" && lineup.players[i] ? photos[lineup.players[i]!] || "" : "");
   const PALETTE = ["#ffffff", "#111827", "#b91c1c", "#ea580c", "#eab308", "#15803d", "#1d4ed8", "#7c3aed"];
   const JERSEY = "M-0.36 -0.9 L-0.98 -0.5 L-0.78 0 L-0.52 -0.18 L-0.52 0.92 L0.52 0.92 L0.52 -0.18 L0.78 0 L0.98 -0.5 L0.36 -0.9 Q0 -0.62 -0.36 -0.9 Z";
-  const ms = $derived(lineup.style.size / 100), ls = $derived(lineup.style.label / 100), ns = $derived(lineup.style.name / 100);
+  const ms = $derived((lineup.style.size / 100) * (desktop ? 1 : 1.3)), ls = $derived(lineup.style.label / 100), ns = $derived((lineup.style.name / 100) * (desktop ? 1 : 1.35));
   const isJersey = $derived(lineup.style.marker === "jersey" && lineup.display !== "photo");          // avec les photos, le marqueur reste un rond
   /** Encre lisible sur une couleur de fond. */
   const ink = (hex: string) => { const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? "#111827" : "#ffffff"; };
@@ -134,9 +141,10 @@
   let pitchPx = $state(0);
   const minU = $derived(pitchPx > 0 ? 8 / (pitchPx / W) : 0);
   const unit = $derived(Math.max(ns, minU / 1.8));          // échelle des plaques de nom
+  const k = $derived(pitchPx > 0 ? pitchPx / W : 5);          // pixels à l'écran par unité du terrain
   const floorF = $derived(Math.max(0.5, Math.min(1, minU / (1.8 * unit))));
 
-  /** Plaques des noms sous les ronds (comme à la télé) : nom en capitales sur fond sombre ; avec les nationalités, un petit drapeau rond est dans la plaque.
+  /** Noms sous les ronds : sur grand écran, en capitales sur une plaque sombre (comme à la télé) ; sur téléphone, en clair à même la pelouse.
    *  Chaque plaque reste centrée sous son marqueur ; si elle déborde du terrain ou touche sa voisine, son texte rétrécit (le plus large d'abord) sans passer sous 8 px à l'écran ;
    *  en dernier recours seulement, les plaques s'écartent l'une de l'autre. */
   const GAP = 0.8;
@@ -159,16 +167,16 @@
     widths.set(key, w); return w;
   };
   const plates = $derived.by(() => {
-    measured;
-    const info = slots.map((s, i) => ({ i, name: shortName(String(known[lineup.players[i] ?? ""]?.player ?? "")).toUpperCase(), fl: lineup.opts.nat && !!flagCode(i), cx: px(s.x), y: py(s.y) }))
+    measured; desktop;
+    const info = slots.map((s, i) => ({ i, name: cased(shortName(String(known[lineup.players[i] ?? ""]?.player ?? ""))), cx: px(s.x), y: py(s.y) }))
       .filter((o) => lineup.players[o.i] && o.name).sort((a, b) => a.y - b.y);
     const rowsOf: (typeof info)[] = [];
     for (const o of info) { const row = rowsOf[rowsOf.length - 1]; if (row && o.y - row[0].y < 8) row.push(o); else rowsOf.push([o]); }
     const ext = isJersey ? R * 1.15 * 0.95 * ms : R * ms;          // demi-hauteur du marqueur
-    const u = unit, out: Record<number, { fs: number; label: string; f: number; x0: number; y0: number; w: number; h: number; fx: number; fy: number; fr: number; tx: number; anchor: string; ty: number }> = {};
+    const u = unit, out: Record<number, { fs: number; label: string; x0: number; y0: number; w: number; h: number; tx: number; ty: number }> = {};
     for (const row of rowsOf) {
       row.sort((a, b) => a.cx - b.cx);
-      const f = row.map(() => 1), nat = row.map((o) => textW(o.name, 1.8 * u) * 1.03 + (o.fl ? 5 : 3) * u), wd = (n: number) => nat[n] * f[n];
+      const f = row.map(() => 1), nat = row.map((o) => textW(o.name, 1.8 * u) * 1.03 + (desktop ? 3 : 0.8) * u), wd = (n: number) => nat[n] * f[n];
       for (let it = 0; it < 400; it++) {
         let changed = false;
         row.forEach((o, n) => { if ((o.cx - wd(n) / 2 < 1 || o.cx + wd(n) / 2 > W - 1) && f[n] > floorF) { f[n] -= 0.03; changed = true; } });
@@ -185,12 +193,24 @@
       for (let n = L.length - 1; n >= 0; n--) { L[n] = Math.min(L[n], limit - w[n]); limit = L[n] - GAP; }
       row.forEach((o, n) => {
         const x0 = Math.max(L[n], 1), y0 = o.y + ext + 0.5, h = 3.1 * u, g = Math.max(f[n], floorF);
-        out[o.i] = { fs: 1.8 * g * u, label: o.name, f: g, x0, y0, w: w[n], h, fx: x0 + 1.75 * g * u, fy: y0 + h / 2, fr: 1.25 * g * u, tx: o.fl ? x0 + 3.5 * g * u : x0 + w[n] / 2, anchor: o.fl ? "start" : "middle", ty: y0 + h / 2 + 0.68 * g * u };
+        out[o.i] = { fs: 1.8 * g * u, label: o.name, x0, y0, w: w[n], h, tx: x0 + w[n] / 2, ty: y0 + h / 2 + 0.68 * g * u };
       });
     }
     return out;
   });
-  const flagCode = (i: number) => (lineup.players[i] ? (byKey.get(lineup.players[i]!)?.nat_flag as string | null | undefined) ?? null : null);
+  const cased = (name: string) => (desktop ? name.toUpperCase() : name);
+
+  /** La pastille d'un joueur : une image (écusson, drapeau) ou son âge ; rien quand la donnée manque. */
+  const now = new Date();
+  const tagOf = (i: number): { image?: string; text?: string } | null => {
+    const r = lineup.players[i] ? byKey.get(lineup.players[i]!) : null;
+    if (!r || lineup.tag === "none") return null;
+    if (lineup.tag === "age") return r.birth ? { text: String(ageAt(String(r.birth), now.getFullYear(), now.getMonth() + 1, now.getDate())) } : null;
+    const image = lineup.tag === "nat" ? (r.nat_flag ? flagSrc(String(r.nat_flag)) : null) : r.club ? (clubOf(String(r.club)).logo_url as string | null) : logo;
+    return image ? { image } : null;
+  };
+  /** Centre et rayon de la pastille : l'âge en haut à droite du rond, l'écusson et le drapeau en bas. */
+  const tagAt = (i: number) => { const p = at(slots[i]), r = R * ms; return { x: p.x + r * 0.8, y: p.y + (lineup.tag === "age" ? -r : r) * 0.72, r: r * 0.42 }; };
 
   // Choix du joueur : sur grand écran dans le panneau, sur téléphone dans un tiroir en bas (le terrain reste visible au-dessus, décalé pour que le poste choisi ne soit jamais caché).
   let open = $state<number | null>(null), search = $state("");
@@ -257,16 +277,19 @@
   const rect = (x: number, y: number, w: number, h: number): [number, number][] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   const circle = (cx: number, cy: number, r: number): [number, number][] => Array.from({ length: 64 }, (_, i) => [cx + r * Math.cos((i / 64) * 2 * Math.PI), cy + r * Math.sin((i / 64) * 2 * Math.PI)]);
   const at = (s: { x: number; y: number }) => ({ x: px(s.x), y: py(s.y) });
+  const SHADOW = "M0 -1.55a0.8 0.8 0 1 1 0 1.6a0.8 0.8 0 1 1 0 -1.6ZM-1.55 1.7c0 -1.1 0.7 -1.5 1.55 -1.5s1.55 0.4 1.55 1.5Z";          // silhouette d'un poste libre
   const flagSrc = (code: string) => `${import.meta.env.BASE_URL}flags/${code}.svg`;
   let tab = $state<"formation" | "style" | "options">("formation");
   // Téléphone : tout tient sur un écran. Le terrain prend la hauteur disponible et les réglages s'ouvrent dans une feuille ; sur grand écran ils restent à côté du terrain.
-  let desktop = $state(typeof matchMedia !== "undefined" && matchMedia("(min-width: 1024px)").matches);
-  let settings = $state(false);
+  let settings = $state(false), menu = $state(false);
+  let areaW = $state(0), areaH = $state(0);          // téléphone : la place laissée au terrain
   $effect(() => {
     const mq = matchMedia("(min-width: 1024px)"), on = () => (desktop = mq.matches);
     mq.addEventListener("change", on); on();
     return () => mq.removeEventListener("change", on);
   });
+
+  const toggleTag = (g: Tag) => (lineup.tag = lineup.tag === g ? "none" : g);
 
   // Photo et maillot s'excluent : avec les photos le marqueur est un rond ; en quittant « photo », le marqueur d'avant revient.
   let lastMarker = untrack(() => lineup.style.marker);
@@ -301,7 +324,7 @@
     if (!svg) return;
     const clone = svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    clone.querySelectorAll("[data-ui], [data-logo], [data-photo], [data-flag], clipPath[data-ext]").forEach((n) => n.remove());          // l'interface (zones de tap, poste actif) n'est pas dans l'image ; une image externe ne se charge pas dans un SVG exporté : on la dessine sur le canvas
+    clone.querySelectorAll("[data-ui], [data-logo], [data-photo], [data-tag], clipPath[data-ext]").forEach((n) => n.remove());          // l'interface (zones de tap, poste actif) n'est pas dans l'image ; une image externe ne se charge pas dans un SVG exporté : on la dessine sur le canvas
     const scale = 12;
     clone.setAttribute("width", String(W * scale)); clone.setAttribute("height", String(H * scale));
     const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
@@ -311,6 +334,7 @@
       const FOOT = 6;          // bandeau sous le terrain (filigrane) : l'image est plus haute que le terrain, rien ne se chevauche
       const c = document.createElement("canvas"); c.width = W * scale; c.height = (H + FOOT) * scale;
       const ctx = c.getContext("2d")!;
+      ctx.fillStyle = "#00462c"; ctx.fillRect(0, 0, W * scale, H * scale);
       ctx.fillStyle = "#14281d"; ctx.fillRect(0, H * scale, W * scale, FOOT * scale);
       ctx.drawImage(img, 0, 0);
       if (logo) {
@@ -322,29 +346,34 @@
         } catch { /* sans blason si l'image ne se charge pas */ }
       }
       // Photos des joueurs : dessinées sur le canvas, rognées en rond et alignées sur le haut (le visage).
+      const copyable = await canvasPhotos(slots.map((_, i) => photoOf(i)).filter(Boolean));
       await Promise.all(slots.map(async (s, i) => {
-        const src = photoOf(i); if (!src) return;
+        const src = copyable.get(photoOf(i)); if (!src) return;
         try {
           const ph = new Image(); ph.crossOrigin = "anonymous";
           await new Promise<void>((ok, ko) => { ph.onload = () => ok(); ph.onerror = () => ko(new Error("photo")); ph.src = src; });
           const side = Math.min(ph.naturalWidth, ph.naturalHeight) / Z, p = at(s), cx = p.x * scale, cy = p.y * scale, rr = (R * ms - 0.25) * scale;
           ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.clip();
+          const tag = tagOf(i);
+          if (tag) {          // la pastille est déjà dessinée : la photo ne passe pas par-dessus
+            const g = tagAt(i), half = g.r * (tag.text ? 1.35 : 1);
+            ctx.beginPath(); ctx.rect(0, 0, c.width, c.height);
+            ctx.roundRect((g.x - half) * scale, (g.y - g.r) * scale, half * 2 * scale, g.r * 2 * scale, g.r * scale);
+            ctx.clip("evenodd");
+          }
           ctx.drawImage(ph, (ph.naturalWidth - side) / 2, 0, side, side, cx - rr, cy - rr, rr * 2, rr * 2);
           ctx.restore();
         } catch { /* les initiales restent si la photo ne se charge pas */ }
       }));
-      // Drapeaux (fichiers du site, même origine) : dessinés sur le canvas aux mêmes places.
-      if (lineup.opts.nat) await Promise.all(slots.map(async (s, i) => {
-        const code = flagCode(i); if (!code) return;
+      // Écussons et drapeaux des pastilles : dessinés sur le canvas aux mêmes places.
+      await Promise.all(slots.map(async (_, i) => {
+        const src = tagOf(i)?.image; if (!src) return;
         try {
-          const fl = new Image();
-          await new Promise<void>((ok, ko) => { fl.onload = () => ok(); fl.onerror = () => ko(new Error("flag")); fl.src = flagSrc(code); });
-          const pl = plates[i]; if (!pl) return;
-          const d = fl.naturalWidth && fl.naturalHeight ? Math.min(fl.naturalWidth, fl.naturalHeight) : 1, rr = (pl.fr - 0.15) * scale;
-          ctx.save(); ctx.beginPath(); ctx.arc(pl.fx * scale, pl.fy * scale, rr, 0, Math.PI * 2); ctx.clip();
-          ctx.drawImage(fl, (fl.naturalWidth - d) / 2, (fl.naturalHeight - d) / 2, d, d, pl.fx * scale - rr, pl.fy * scale - rr, rr * 2, rr * 2);
-          ctx.restore();
-        } catch { /* sans drapeau */ }
+          const im = new Image(); im.crossOrigin = "anonymous";
+          await new Promise<void>((ok, ko) => { im.onload = () => ok(); im.onerror = () => ko(new Error("tag")); im.src = src; });
+          const g = tagAt(i), d = (g.r * 1.45) * scale, f = d / Math.max(im.naturalWidth || 1, im.naturalHeight || 1);
+          ctx.drawImage(im, g.x * scale - (im.naturalWidth * f) / 2, g.y * scale - (im.naturalHeight * f) / 2, im.naturalWidth * f, im.naturalHeight * f);
+        } catch { /* sans écusson ni drapeau */ }
       }));
       // Filigrane : le logo du site et « Fait avec OpenFootballBase », centrés dans le bandeau.
       {
@@ -370,7 +399,9 @@
     } catch { notify(t("lineupPngError")); } finally { URL.revokeObjectURL(url); }
   }
 
-  const BTN = "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 text-[0.6875rem] font-semibold transition disabled:opacity-50 lg:h-10 lg:flex-row lg:gap-2 lg:px-3 lg:text-sm";
+  const BTN = "flex h-10 min-w-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:opacity-50";
+  const ROUND = "grid size-11 shrink-0 place-items-center rounded-full border border-white/10 bg-white/10 active:bg-white/20";
+  const PILL = "h-12 rounded-full border border-[#14b57a] bg-[#079860] text-sm font-semibold text-white";
   const GHOST = `${BTN} border-line bg-surface hover:bg-surface-2`;
 </script>
 
@@ -469,11 +500,15 @@
       <input id="lineup-title" type="text" maxlength="40" class="mb-2.5 mt-1 h-10 w-full rounded-xl border border-line bg-bg px-3 text-base" placeholder={caption} bind:value={lineup.title} />
       <label class="eyebrow" for="lineup-subtitle">{t("lineupSubtitle")}</label>
       <input id="lineup-subtitle" type="text" maxlength="60" class="mb-3 mt-1 h-10 w-full rounded-xl border border-line bg-bg px-3 text-base" placeholder={t("lineupSubtitlePh")} bind:value={lineup.subtitle} />
+      <div class="mb-3 grid grid-cols-3 gap-2" role="group" aria-label={t("lineupTag")}>
+        {#each TAGS as g (g)}
+          <button type="button" class="min-h-10 rounded-lg border px-1 text-xs font-semibold transition {lineup.tag === g ? 'border-accent bg-accent text-accent-fg' : 'border-line bg-surface hover:bg-surface-2'}" aria-pressed={lineup.tag === g} onclick={() => toggleTag(g)}>{t("tag_" + g)}</button>
+        {/each}
+      </div>
       <ul class="divide-y divide-line/40 overflow-hidden rounded-xl border border-line">
         {@render toggle(t("lineupShowFormation"), lineup.opts.formation, (v) => (lineup.opts.formation = v))}
         {#if logo}{@render toggle(t("lineupShowBadge"), lineup.opts.badge, (v) => (lineup.opts.badge = v))}{/if}
         {@render toggle(t("lineupShowPhotos"), lineup.display === "photo", (v) => setDisplay(v ? "photo" : find ? "initials" : "number"))}
-        {@render toggle(t("lineupShowNat"), lineup.opts.nat, (v) => (lineup.opts.nat = v))}
         {@render toggle(t("lineupGkTop"), lineup.opts.gkTop, (v) => (lineup.opts.gkTop = v))}
       </ul>
     {/if}
@@ -524,9 +559,26 @@
 
 <p class="sr-only" role="status" aria-live="polite">{filled}/{slots.length}</p>
 
-<div class="mt-2 grid items-start gap-3 lg:mt-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
-  <div bind:this={pitchBox} bind:clientWidth={pitchPx} class="relative mx-auto aspect-[68/105] w-[min(100%,calc((100dvh-var(--lu-chrome,24.5rem))*0.6476))] min-w-40 transition-transform duration-200 motion-reduce:transition-none lg:mx-0 lg:w-[min(100%,calc((100dvh-18rem)*0.6476))] lg:min-w-72 {shift ? 'z-[60]' : ''}" style={shift ? `transform: translateY(-${shift}px)` : ""}>
-    <svg bind:this={svg} viewBox="0 0 {W} {H}" class="block size-full rounded-2xl" role="group" aria-label={t("lineupPitch")} font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<div class={desktop ? "mt-4 grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6" : "lu-screen fixed inset-0 z-[55] flex flex-col gap-2 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[calc(env(safe-area-inset-top)+0.5rem)] text-white"}>
+  {#if !desktop}
+    <header class="flex items-center gap-2">
+      <button type="button" class={ROUND} aria-label={t("close")} onclick={onexit}>{@render icon("m6 6 12 12M18 6 6 18")}</button>
+      <button type="button" class="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[#012f1d] pl-1.5 pr-4 text-left" aria-label={t("lineupRename")} onclick={() => { tab = "options"; settings = true; }}>
+        <img class="size-8 shrink-0 rounded-full bg-white object-contain p-1" src={team?.image ?? `${import.meta.env.BASE_URL}logo.svg`} alt="" />
+        <span class="min-w-0 leading-tight"><span class="block truncate text-sm font-bold">{lineup.title.trim() || team?.name || t("lineupName")}</span><span class="block truncate text-xs text-white/70">{t("lineupTitle")}</span></span>
+      </button>
+      {#if seasons.length && onseason}
+        <select class="h-11 shrink-0 appearance-none rounded-full border border-white/10 bg-[#012f1d] px-3 text-center text-sm font-semibold tabular-nums" aria-label={t("seasonTab")} value={season} onchange={(e) => onseason(e.currentTarget.value)}>
+          {#each seasons as s (s)}<option value={s} class="text-black">{s}</option>{/each}
+        </select>
+      {/if}
+      <button type="button" class={ROUND} aria-label={t("lineupMenu")} aria-haspopup="dialog" onclick={() => (menu = true)}>{@render icon("M5 12h.01M12 12h.01M19 12h.01")}</button>
+    </header>
+  {/if}
+  <div class={desktop ? "contents" : "flex min-h-0 flex-1 items-center justify-center"} bind:clientWidth={areaW} bind:clientHeight={areaH}>
+  <div bind:this={pitchBox} bind:clientWidth={pitchPx} class="relative mx-auto aspect-[68/105] shrink-0 transition-transform duration-200 motion-reduce:transition-none lg:mx-0 lg:w-[min(100%,calc((100dvh-18rem)*0.6476))] lg:min-w-72 {shift ? 'z-[60]' : ''}" style="{desktop ? '' : `width:${Math.min(areaW, areaH * (W / H))}px;`}{shift ? `transform: translateY(-${shift}px)` : ''}">
+    <svg bind:this={svg} viewBox="0 0 {W} {H}" class="block size-full {desktop ? 'rounded-2xl' : ''}" role="group" aria-label={t("lineupPitch")} font-family="-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif">
+      {#if desktop}
       <rect width={W} height={H} fill="#2f7d4a" />
       {#each [0, 1, 2, 3, 4, 5, 6] as i (i)}<polygon points={pts(rect(0, i * 15, W, 7.5))} fill="#fff" fill-opacity="0.05" />{/each}
       <g fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="0.35" stroke-linejoin="round">
@@ -536,16 +588,26 @@
         <polygon points={pts(rect(W / 2 - 20.16, 1, 40.32, 16.5))} /><polygon points={pts(rect(W / 2 - 9.16, 1, 18.32, 5.5))} />
         <polygon points={pts(rect(W / 2 - 20.16, H - 17.5, 40.32, 16.5))} /><polygon points={pts(rect(W / 2 - 9.16, H - 6.5, 18.32, 5.5))} />
       </g>
+      {:else}
+      <rect x="0.25" y="0.25" width={W - 0.5} height={H - 0.5} rx="4.9" fill="#00925b" stroke="#0e9e68" stroke-width="0.5" />
+      <g fill="none" stroke="#0e9e68" stroke-width="0.65">
+        <path d="M0.5 {H / 2}H{W - 0.5}" />
+        <circle cx={W / 2} cy={H / 2} r="8.2" />
+        {#each [0, 180] as turn (turn)}
+          <path transform="rotate({turn} {W / 2} {H / 2})" d="M{W / 2 - 17} 0.5V12.4q0 1.5 1.5 1.5h31q1.5 0 1.5 -1.5V0.5 M{W / 2 - 7.7} 0.5V5.5q0 1.5 1.5 1.5h12.4q1.5 0 1.5 -1.5V0.5 M{W / 2 - 6.4} 13.9a8.2 8.2 0 0 0 12.8 0" />
+        {/each}
+      </g>
+      {/if}
       {#if logo && lineup.opts.badge}
         <circle cx="8.5" cy="8.5" r="6.2" fill="#fff" fill-opacity="0.92" />
         <image data-logo href={logo} x="4.5" y="4.5" width="8" height="8" preserveAspectRatio="xMidYMid meet" />
       {/if}
-      <g stroke="#14532d" stroke-width="0.7" paint-order="stroke" stroke-linejoin="round" text-anchor="end">
-        <text x={W - 3} y="5" font-size="2.6" font-weight="800" fill="#fff">{heading}</text>
-        {#if lineup.subtitle.trim()}<text x={W - 3} y="8.2" font-size="2.1" fill="#fff">{lineup.subtitle.trim()}</text>{/if}
-        {#if lineup.opts.formation}<text x={W - 3} y={lineup.subtitle.trim() ? 11.2 : 8.2} font-size="2.1" fill="#fff">{lineup.formation}</text>{/if}
+      <g stroke={desktop ? "#14532d" : "none"} stroke-width="7" paint-order="stroke" stroke-linejoin="round" text-anchor="end">
+        <text transform="translate({W - 3} 5) scale(0.1)" font-size="26" font-weight="800" fill="#fff">{heading}</text>
+        {#if lineup.subtitle.trim()}<text transform="translate({W - 3} 8.2) scale(0.1)" font-size="21" fill="#fff">{lineup.subtitle.trim()}</text>{/if}
+        {#if lineup.opts.formation}<text transform="translate({W - 3} {lineup.subtitle.trim() ? 11.2 : 8.2}) scale(0.1)" font-size="21" fill="#fff">{lineup.formation}</text>{/if}
       </g>
-      <text bind:this={probe} data-ui aria-hidden="true" x="0" y="0" font-size="100" font-weight="800" visibility="hidden"> </text>
+      <text bind:this={probe} data-ui aria-hidden="true" x="0" y="0" font-size="100" font-weight={desktop ? 800 : 500} visibility="hidden"> </text>
       {#each slots as s, i (i)}
         {@const p = at(s)}
         {@const r = lineup.players[i] ? byKey.get(lineup.players[i]!) : null}
@@ -571,22 +633,37 @@
                 {#if txt}{@const fs = fitJersey(txt, ls)}<text x="0" y={0.22 + fs * 0.36} text-anchor="middle" font-size={fs} font-weight="800" fill={ink(col)} stroke={ink(col) === "#ffffff" ? "#111827" : "#ffffff"} stroke-width="0.07" paint-order="stroke">{txt}</text>{/if}
               </g>
             {:else}
-              <circle cx={p.x} cy={p.y} r={R * ms} fill={col} stroke="#14532d" stroke-width="0.5" />
-              {#if txt}{@const fs = fitCircle(txt, ms, ls)}<text x={p.x} y={p.y + fs * 0.36} text-anchor="middle" font-size={fs} font-weight="800" fill={ink(col)}>{txt}</text>{/if}
+              {@const plain = !desktop && lineup.display === "photo"}
+              <circle cx={p.x} cy={p.y} r={R * ms} fill={plain ? "#e8e8e8" : col} stroke={plain ? "none" : "#14532d"} stroke-width="0.5" />
+              {#if txt}{@const fs = fitCircle(txt, ms, ls)}<text x={p.x} y={p.y + fs * 0.36} text-anchor="middle" font-size={fs} font-weight="800" fill={plain ? "#3a3a3c" : ink(col)}>{txt}</text>{/if}
             {/if}
             {#if photoOf(i)}
               <clipPath data-ext id="lu-clip-{i}"><circle cx={p.x} cy={p.y} r={R * ms - 0.25} /></clipPath>
               <image data-photo={i} href={photoOf(i)} x={p.x - (R * ms - 0.25) * Z} y={p.y - (R * ms - 0.25)} width={(R * ms - 0.25) * 2 * Z} height={(R * ms - 0.25) * 2 * Z} preserveAspectRatio="xMidYMin slice" clip-path="url(#lu-clip-{i})" />
             {/if}
-            {@const fl = lineup.opts.nat && !!flagCode(i)}
             {@const pl = plates[i]}
-            <rect x={pl.x0} y={pl.y0} width={pl.w} height={pl.h} rx={pl.h / 2} fill="#101a14" fill-opacity="0.9" />
-            <text x={pl.tx} y={pl.ty} text-anchor={pl.anchor} font-size={pl.fs} font-weight="800" fill="#fff">{pl.label}</text>
-            {#if fl}
-              <circle cx={pl.fx} cy={pl.fy} r={pl.fr} fill="#fff" stroke="#fff" stroke-width="0.2" />
-              <clipPath data-ext id="lu-flag-{i}"><circle cx={pl.fx} cy={pl.fy} r={pl.fr - 0.15} /></clipPath>
-              <image data-flag href={flagSrc(flagCode(i)!)} x={pl.fx - pl.fr} y={pl.fy - pl.fr} width={pl.fr * 2} height={pl.fr * 2} preserveAspectRatio="xMidYMid slice" clip-path="url(#lu-flag-{i})" />
+            {#if desktop}<rect x={pl.x0} y={pl.y0} width={pl.w} height={pl.h} rx={pl.h / 2} fill="#101a14" fill-opacity="0.9" />{/if}
+            {#if desktop}
+              <text x={pl.tx} y={pl.ty} text-anchor="middle" font-size={pl.fs} font-weight="800" fill="#fff">{pl.label}</text>
+            {:else}
+              <text transform="translate({pl.tx} {pl.ty}) scale({1 / k})" text-anchor="middle" font-size={pl.fs * k} font-weight="500" fill="#fff">{pl.label}</text>
             {/if}
+            {@const tag = tagOf(i)}
+            {#if tag}
+              {@const g = tagAt(i)}
+              {#if tag.text}
+                <rect x={g.x - g.r * 1.35} y={g.y - g.r} width={g.r * 2.7} height={g.r * 2} rx={g.r} fill="#fff" />
+                <text transform="translate({g.x} {g.y + g.r * 0.48}) scale({1 / k})" text-anchor="middle" font-size={g.r * 1.35 * k} font-weight="700" fill="#1c1c1e">{tag.text}</text>
+              {:else}
+                <circle cx={g.x} cy={g.y} r={g.r} fill="#fff" />
+                <image data-tag href={tag.image} x={g.x - g.r * 0.72} y={g.y - g.r * 0.72} width={g.r * 1.44} height={g.r * 1.44} preserveAspectRatio="xMidYMid meet" />
+              {/if}
+            {/if}
+          {:else if !desktop}
+            <circle cx={p.x} cy={p.y} r={R * ms} fill="#000" fill-opacity="0.12" stroke="#8fe0a4" stroke-opacity="0.8" stroke-width="0.35" />
+            <path d={SHADOW} transform="translate({p.x} {p.y}) scale({ms})" fill="#fff" fill-opacity="0.18" />
+            <circle data-ui cx={p.x + R * ms * 0.75} cy={p.y + R * ms * 0.75} r={R * ms * 0.36} fill="#fff" />
+            <path data-ui d="M{p.x + R * ms * 0.75 - 0.7} {p.y + R * ms * 0.75}h1.4M{p.x + R * ms * 0.75} {p.y + R * ms * 0.75 - 0.7}v1.4" stroke="#00925b" stroke-width="0.45" stroke-linecap="round" />
           {:else}
             <circle cx={p.x} cy={p.y} r={R * ms} fill="#000" fill-opacity="0.25" stroke="#fff" stroke-opacity="0.9" stroke-width="0.4" stroke-dasharray="1.2 0.9" />
             <path d="M{p.x - ms} {p.y}h{2 * ms}M{p.x} {p.y - ms}v{2 * ms}" stroke="#fff" stroke-width="0.6" stroke-linecap="round" />
@@ -598,33 +675,78 @@
 
     <!-- Terrain vide : dire quoi faire, et offrir le raccourci -->
     {#if filled === 0 && open === null}
-      <div class="pointer-events-none absolute left-1/2 top-1/2 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-3 rounded-2xl bg-bg/95 px-3 py-2 shadow-lg">
+      <div class="pointer-events-none absolute left-1/2 top-1/2 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-3 rounded-2xl bg-bg/95 px-3 py-2 text-fg shadow-lg">
         <p class="min-w-0 text-xs font-semibold leading-snug">{t("lineupEmptyHint")}</p>
         {#if !find}<button type="button" class="pointer-events-auto h-9 shrink-0 rounded-xl bg-accent px-3 text-xs font-bold text-accent-fg transition hover:opacity-90" onclick={autoFill}>{t("lineupAuto")}</button>{/if}
       </div>
     {/if}
   </div>
 
-  <div class="min-w-0">
-    {#if desktop}
+  </div>
+
+  {#if desktop}
+    <div class="min-w-0">
       {#if open !== null}
-        <div class="card flex max-h-[calc(100dvh-14rem)] min-h-64 flex-col overflow-hidden">{@render picker()}</div>
+        <div class="card flex max-h-[calc(100dvh-14rem)] min-h-64 flex-col overflow-hidden text-fg">{@render picker()}</div>
       {:else}
         {@render panel()}
       {/if}
-    {/if}
-    <div class="grid grid-cols-4 gap-2 lg:mt-3 lg:flex lg:flex-wrap lg:items-center">
-      <button type="button" class="{GHOST} lg:hidden" onclick={() => (settings = true)}>{@render icon("M4 7h10M18 7h2M4 17h2M10 17h10M16 7m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 17m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0")}<span>{t("lineupSettings")}</span></button>
-      <button type="button" class="{BTN} border-accent bg-accent text-accent-fg hover:opacity-90 disabled:border-line disabled:bg-surface-2 disabled:text-muted disabled:opacity-100 lg:basis-full lg:font-bold" disabled={!filled} onclick={share}>{@render icon("M12 16V4m0 0-4 4m4-4 4 4M5 14v5h14v-5")}<span class="lg:hidden">{t("lineupShareShort")}</span><span class="hidden lg:inline">{t("lineupShare")}</span></button>
-      <button type="button" class={GHOST} disabled={!filled} onclick={exportPng}>{@render icon("M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4")}<span class="lg:hidden">{t("lineupPngShort")}</span><span class="hidden lg:inline">{t("lineupPng")}</span></button>
-      <button type="button" class={GHOST} disabled={!past.length} onclick={undo} aria-label={t("lineupUndo")}>{@render icon("M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3")}<span class="lg:sr-only">{t("lineupUndo")}</span></button>
-      <button type="button" class="{GHOST} max-lg:hidden" disabled={!future.length} onclick={redo} aria-label={t("lineupRedo")}>{@render icon("m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3")}<span class="sr-only">{t("lineupRedo")}</span></button>
-      <span class="ml-auto hidden text-sm tabular-nums text-muted lg:inline">{filled}/{slots.length}</span>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" class="{BTN} basis-full border-accent bg-accent font-bold text-accent-fg hover:opacity-90 disabled:border-line disabled:bg-surface-2 disabled:text-muted disabled:opacity-100" disabled={!filled} onclick={share}>{@render icon("M12 16V4m0 0-4 4m4-4 4 4M5 14v5h14v-5")}<span>{t("lineupShare")}</span></button>
+        <button type="button" class={GHOST} disabled={!filled} onclick={exportPng}>{@render icon("M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4")}<span>{t("lineupPng")}</span></button>
+        <button type="button" class={GHOST} disabled={!past.length} onclick={undo} aria-label={t("lineupUndo")}>{@render icon("M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3")}</button>
+        <button type="button" class={GHOST} disabled={!future.length} onclick={redo} aria-label={t("lineupRedo")}>{@render icon("m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3")}</button>
+        <span class="ml-auto text-sm tabular-nums text-muted">{filled}/{slots.length}</span>
+      </div>
+      <p class="mt-2 text-xs text-muted">{t("lineupNote")}</p>
     </div>
-
-    <p class="mt-2 hidden text-xs text-muted lg:block">{t("lineupNote")}</p>
-  </div>
+  {:else}
+    {#if filled}
+      <div class="flex justify-center gap-1.5 rounded-full bg-[#0e9e68] p-1.5" role="group" aria-label={t("lineupTag")}>
+        {#each TAGS as g (g)}
+          <button type="button" class="h-9 flex-1 rounded-full text-sm font-semibold transition {lineup.tag === g ? 'bg-[#eaf3f1] text-[#00805a]' : 'bg-[#04935c] text-white'}" aria-pressed={lineup.tag === g} onclick={() => toggleTag(g)}>{t("tag_" + g)}</button>
+        {/each}
+      </div>
+    {/if}
+    <div class="flex items-center justify-between gap-2">
+      {@render pick(t("lineupFormation"), lineup.formation, FORMATION_NAMES.map((f) => [f, f]), setFormation, "w-[6.25rem] shrink-0")}
+      {@render pick(t("lineupContent"), lineup.display, DISPLAYS.map((d) => [d, t("disp_" + d)]), (d) => setDisplay(d as Display), "min-w-0 flex-1")}
+      {#if team}
+        <div class="{PILL} flex shrink-0 items-center gap-1 pl-2 pr-1">
+          <button type="button" class="grid size-9 place-items-center" aria-label={t("lineupPrefill")} onclick={onprefill}><img class="size-7 rounded-full bg-white object-contain p-0.5" src={team.image ?? `${import.meta.env.BASE_URL}logo.svg`} alt="" /></button>
+          <button type="button" class="grid size-9 place-items-center" aria-label={t("lineupUnfill")} onclick={onunfill}>{@render icon("m6 6 12 12M18 6 6 18")}</button>
+        </div>
+      {:else}
+        <button type="button" class="{PILL} flex shrink-0 items-center gap-1.5 px-3" aria-label={t("lineupPrefill")} onclick={onprefill}>{t("lineupPrefillShort")}{@render icon("M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z")}</button>
+      {/if}
+    </div>
+  {/if}
 </div>
+
+{#snippet pick(label: string, value: string, options: string[][], set: (v: string) => void, size: string)}
+  <label class="relative {size}">
+    <span class="sr-only">{label}</span>
+    <select class="{PILL} w-full appearance-none truncate pl-3 pr-7 tabular-nums" {value} onchange={(e) => set(e.currentTarget.value)}>
+      {#each options as [v, text] (v)}<option value={v} class="text-black">{text}</option>{/each}
+    </select>
+    <svg viewBox="0 0 24 24" class="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+  </label>
+{/snippet}
+
+<Sheet open={menu && !desktop} onclose={() => (menu = false)} title={t("lineupMenu")}>
+  <ul class="px-3">
+    {#each [
+      { label: t("lineupShare"), off: !filled, run: share },
+      { label: t("lineupPng"), off: !filled, run: exportPng },
+      { label: t("lineupUndo"), off: !past.length, run: undo },
+      { label: t("lineupRedo"), off: !future.length, run: redo },
+      { label: t("lineupSettings"), off: false, run: () => (settings = true) },
+      { label: t("lineupClearAll"), off: !filled, run: () => (lineup = cleared()) },
+    ] as a (a.label)}
+      <li><button type="button" class="flex min-h-12 w-full items-center rounded-xl px-3 text-left font-semibold transition hover:bg-surface-2 disabled:opacity-40" disabled={a.off} onclick={() => { menu = false; a.run(); }}>{a.label}</button></li>
+    {/each}
+  </ul>
+</Sheet>
 
 <!-- Téléphone : réglages dans une feuille ; choix du joueur dans un tiroir bas qui laisse le terrain visible -->
 <Sheet open={settings && !desktop} onclose={() => (settings = false)} title={t("lineupPanel")}>
@@ -644,7 +766,11 @@
 </Sheet>
 
 {#if open !== null && !desktop}
-  <div class="fixed inset-x-0 bottom-0 z-[70] flex h-[44dvh] flex-col rounded-t-3xl border border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl" role="region" aria-label={t("lineupPick")}>
+  <div class="fixed inset-x-0 bottom-0 z-[70] flex h-[44dvh] flex-col rounded-t-3xl border border-line bg-surface text-fg pb-[env(safe-area-inset-bottom)] shadow-2xl" role="region" aria-label={t("lineupPick")}>
     {@render picker()}
   </div>
 {/if}
+
+<style>
+  .lu-screen { background: linear-gradient(#002c1c 5%, #00925b 48%); }
+</style>

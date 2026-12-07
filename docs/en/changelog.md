@@ -9,6 +9,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-07
+- Line-up on a phone: full screen in the style of match apps. "Fill" places the eleven of a club, the discs show a photo, initials, a number, the position or nothing, badges show club, country or age, and the other actions are in a menu.
+- Line-up: seven more formations.
+- Line-up: player photos now appear in the PNG image.
 - Phones: the "More" icon in the bottom bar is three lines instead of three dots.
 - Search: lookalike names are only suggested when no name contains what was typed.
 - Search: player results no longer show the position or the season range, only the club.

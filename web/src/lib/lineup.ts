@@ -160,6 +160,97 @@ export const FORMATIONS: Record<string, Slot[]> = {
     { role: "LM", line: "MF", x: 16, y: 46 },
     { role: "ST", line: "FW", x: 50, y: 18 },
   ],
+  "4-1-4-1": [
+    { role: "GK", line: "GK", x: 50, y: 92 },
+    { role: "RB", line: "DF", x: 84, y: 72 },
+    { role: "CB", line: "DF", x: 62, y: 77 },
+    { role: "CB", line: "DF", x: 38, y: 77 },
+    { role: "LB", line: "DF", x: 16, y: 72 },
+    { role: "DM", line: "MF", x: 50, y: 61 },
+    { role: "RM", line: "MF", x: 84, y: 40 },
+    { role: "CM", line: "MF", x: 62, y: 43 },
+    { role: "CM", line: "MF", x: 38, y: 43 },
+    { role: "LM", line: "MF", x: 16, y: 40 },
+    { role: "ST", line: "FW", x: 50, y: 18 },
+  ],
+  "4-3-2-1": [
+    { role: "GK", line: "GK", x: 50, y: 92 },
+    { role: "RB", line: "DF", x: 84, y: 72 },
+    { role: "CB", line: "DF", x: 62, y: 77 },
+    { role: "CB", line: "DF", x: 38, y: 77 },
+    { role: "LB", line: "DF", x: 16, y: 72 },
+    { role: "CM", line: "MF", x: 72, y: 56 },
+    { role: "CM", line: "MF", x: 50, y: 59 },
+    { role: "CM", line: "MF", x: 28, y: 56 },
+    { role: "AM", line: "MF", x: 65, y: 36 },
+    { role: "AM", line: "MF", x: 35, y: 36 },
+    { role: "ST", line: "FW", x: 50, y: 17 },
+  ],
+  "4-2-2-2": [
+    { role: "GK", line: "GK", x: 50, y: 92 },
+    { role: "RB", line: "DF", x: 84, y: 72 },
+    { role: "CB", line: "DF", x: 62, y: 77 },
+    { role: "CB", line: "DF", x: 38, y: 77 },
+    { role: "LB", line: "DF", x: 16, y: 72 },
+    { role: "DM", line: "MF", x: 63, y: 58 },
+    { role: "DM", line: "MF", x: 37, y: 58 },
+    { role: "AM", line: "MF", x: 78, y: 37 },
+    { role: "AM", line: "MF", x: 22, y: 37 },
+    { role: "ST", line: "FW", x: 64, y: 18 },
+    { role: "ST", line: "FW", x: 36, y: 18 },
+  ],
+  "4-4-1-1": [
+    { role: "GK", line: "GK", x: 50, y: 92 },
+    { role: "RB", line: "DF", x: 84, y: 72 },
+    { role: "CB", line: "DF", x: 62, y: 77 },
+    { role: "CB", line: "DF", x: 38, y: 77 },
+    { role: "LB", line: "DF", x: 16, y: 72 },
+    { role: "RM", line: "MF", x: 84, y: 52 },
+    { role: "CM", line: "MF", x: 61, y: 56 },
+    { role: "CM", line: "MF", x: 39, y: 56 },
+    { role: "LM", line: "MF", x: 16, y: 52 },
+    { role: "SS", line: "FW", x: 50, y: 34 },
+    { role: "ST", line: "FW", x: 50, y: 16 },
+  ],
+  "4-2-4": [
+    { role: "GK", line: "GK", x: 50, y: 92 },
+    { role: "RB", line: "DF", x: 84, y: 72 },
+    { role: "CB", line: "DF", x: 62, y: 77 },
+    { role: "CB", line: "DF", x: 38, y: 77 },
+    { role: "LB", line: "DF", x: 16, y: 72 },
+    { role: "CM", line: "MF", x: 63, y: 52 },
+    { role: "CM", line: "MF", x: 37, y: 52 },
+    { role: "RW", line: "FW", x: 84, y: 26 },
+    { role: "ST", line: "FW", x: 62, y: 18 },
+    { role: "ST", line: "FW", x: 38, y: 18 },
+    { role: "LW", line: "FW", x: 16, y: 26 },
+  ],
+  "4-3-1-2": [
+    { role: "GK", line: "GK", x: 50, y: 92 },
+    { role: "RB", line: "DF", x: 84, y: 72 },
+    { role: "CB", line: "DF", x: 62, y: 77 },
+    { role: "CB", line: "DF", x: 38, y: 77 },
+    { role: "LB", line: "DF", x: 16, y: 72 },
+    { role: "CM", line: "MF", x: 72, y: 55 },
+    { role: "DM", line: "MF", x: 50, y: 60 },
+    { role: "CM", line: "MF", x: 28, y: 55 },
+    { role: "AM", line: "MF", x: 50, y: 38 },
+    { role: "ST", line: "FW", x: 64, y: 18 },
+    { role: "ST", line: "FW", x: 36, y: 18 },
+  ],
+  "4-2-1-3": [
+    { role: "GK", line: "GK", x: 50, y: 92 },
+    { role: "RB", line: "DF", x: 84, y: 72 },
+    { role: "CB", line: "DF", x: 62, y: 77 },
+    { role: "CB", line: "DF", x: 38, y: 77 },
+    { role: "LB", line: "DF", x: 16, y: 72 },
+    { role: "DM", line: "MF", x: 63, y: 59 },
+    { role: "DM", line: "MF", x: 37, y: 59 },
+    { role: "AM", line: "MF", x: 50, y: 42 },
+    { role: "RW", line: "FW", x: 82, y: 24 },
+    { role: "ST", line: "FW", x: 50, y: 18 },
+    { role: "LW", line: "FW", x: 18, y: 24 },
+  ],
 };
 export const FORMATION_NAMES = Object.keys(FORMATIONS);
 
@@ -191,22 +282,27 @@ export function decodeStyle(x: string | null): Style {
   return { marker: a[0] === "j" ? "jersey" : "circle", color: hex(a[1], d.color), color2: hex(a[2], d.color2), pattern: PATTERNS.find((p) => PAT_CODE[p] === a[3]) ?? "plain", gk: hex(a[4], d.gk), size: pct(a[5]), label: pct(a[6]), name: pct(a[7]) };
 }
 
+/** Pastille posée sur chaque joueur : rien, l'écusson de son club, le drapeau de son pays ou son âge. */
+export type Tag = "none" | "club" | "nat" | "age";
+export const TAGS: Tag[] = ["club", "nat", "age"];
+
 /** Réglages d'affichage de la composition (interrupteurs). */
-export interface Options { formation: boolean; badge: boolean; nat: boolean; gkTop: boolean }
-const FLAGS: [keyof Options, string][] = [["formation", "f"], ["badge", "b"], ["nat", "n"], ["gkTop", "g"]];
+export interface Options { formation: boolean; badge: boolean; gkTop: boolean }
+const FLAGS: [keyof Options, string][] = [["formation", "f"], ["badge", "b"], ["gkTop", "g"]];
 
 /** Composition = formation + un joueur (clé de l'effectif) ou null par poste, ce que montrent les ronds, les numéros libres, un titre, un sous-titre et les interrupteurs.
  *  Dans l'adresse : `f=4-3-3&p=Q1,Q2,,…&d=photo&n=1,2,,…&t=Titre&u=Sous-titre&o=fbn` (poste vide = rien ; `o` : lettres des interrupteurs activés). */
-export interface Lineup { formation: string; players: (string | null)[]; display: Display; nums: (number | null)[]; title: string; subtitle: string; opts: Options; style: Style }
-export const defaultOptions = (): Options => ({ formation: true, badge: true, nat: false, gkTop: false });
+export interface Lineup { formation: string; players: (string | null)[]; display: Display; nums: (number | null)[]; title: string; subtitle: string; opts: Options; tag: Tag; style: Style }
+export const defaultOptions = (): Options => ({ formation: true, badge: true, gkTop: false });
 export const emptyLineup = (formation = DEFAULT_FORMATION, display: Display = "number"): Lineup =>
-  ({ formation, players: FORMATIONS[formation].map(() => null), display, nums: FORMATIONS[formation].map(() => null), title: "", subtitle: "", opts: defaultOptions(), style: defaultStyle() });
+  ({ formation, players: FORMATIONS[formation].map(() => null), display, nums: FORMATIONS[formation].map(() => null), title: "", subtitle: "", opts: defaultOptions(), tag: "none", style: defaultStyle() });
 
 export function encodeLineup(l: Lineup): string {
   const qs = new URLSearchParams({ f: l.formation, p: l.players.map((k) => (k ? encodeURIComponent(k) : "")).join(","), d: l.display, o: FLAGS.filter(([k]) => l.opts[k]).map(([, c]) => c).join("") });
   if (l.nums.some((n) => n !== null)) qs.set("n", l.nums.map((n) => n ?? "").join(","));
   if (l.title.trim()) qs.set("t", l.title.trim());
   if (l.subtitle.trim()) qs.set("u", l.subtitle.trim());
+  if (l.tag !== "none") qs.set("g", l.tag);
   qs.set("st", encodeStyle(l.style));
   return qs.toString();
 }
@@ -218,8 +314,35 @@ export function decodeLineup(qs: URLSearchParams): Lineup | null {
   return {
     formation: f, display: DISPLAYS.includes(d) ? d : "number", title: (qs.get("t") ?? "").slice(0, 40), subtitle: (qs.get("u") ?? "").slice(0, 60),
     style: decodeStyle(qs.get("st")),
+    tag: TAGS.find((x) => x === qs.get("g")) ?? (o?.includes("n") ? "nat" : "none"),          // « n » : anciens liens avec les nationalités
     opts: o === null ? defaultOptions() : Object.fromEntries(FLAGS.map(([k, c]) => [k, o.includes(c)])) as unknown as Options,
     players: FORMATIONS[f].map((_, i) => (raw[i] ? decodeURIComponent(raw[i]) : null)),
     nums: FORMATIONS[f].map((_, i) => { const n = parseInt(nums[i] ?? "", 10); return n >= 0 && n <= 99 ? n : null; }),
   };
+}
+
+/** Adresses de photos qu'un canvas a le droit de copier : la redirection `Special:FilePath` n'autorise pas les autres sites, l'adresse directe
+ *  de la miniature (demandée à l'API du wiki) oui. Une adresse non reconnue ou sans réponse est rendue telle quelle. */
+export async function canvasPhotos(srcs: string[]): Promise<Map<string, string>> {
+  const out = new Map(srcs.map((s) => [s, s]));
+  const wikis = new Map<string, [string, string][]>();          // origine du wiki → [adresse, titre du fichier]
+  for (const src of srcs) {
+    const m = src.match(/^(https:\/\/[^/]+)\/wiki\/Special:FilePath\/([^?]+)/);
+    if (m) wikis.set(m[1], [...(wikis.get(m[1]) ?? []), [src, `File:${decodeURIComponent(m[2])}`]]);
+  }
+  await Promise.all([...wikis].map(async ([origin, files]) => {
+    try {
+      const params = new URLSearchParams({ action: "query", prop: "imageinfo", iiprop: "url", iiurlwidth: "300", redirects: "1", format: "json", formatversion: "2", origin: "*", titles: files.map(([, f]) => f).join("|") });
+      const { query } = await (await fetch(`${origin}/w/api.php?${params}`)).json();
+      const moved = new Map<string, string>([...(query.normalized ?? []), ...(query.redirects ?? [])].map((x: { from: string; to: string }) => [x.from, x.to]));
+      const urls = new Map<string, string>(query.pages.map((p: any) => [p.title, p.imageinfo?.[0]?.thumburl]));
+      for (const [src, file] of files) {
+        let title = file;
+        for (let i = 0; i < 2 && moved.has(title); i++) title = moved.get(title)!;
+        const url = urls.get(title);
+        if (url) out.set(src, url);
+      }
+    } catch { /* hors ligne ou refus : les initiales restent dans l'image */ }
+  }));
+  return out;
 }

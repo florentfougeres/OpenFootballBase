@@ -9,6 +9,9 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-07
+- Compo sur téléphone : en plein écran, à la manière des applications de match. « Préremplir » pose le onze d'un club, les ronds montrent une photo, des initiales, un numéro, le poste ou rien, des pastilles montrent le club, le pays ou l'âge, et les autres actions sont dans un menu.
+- Compo : sept formations de plus.
+- Compo : les photos des joueurs apparaissent maintenant dans l'image PNG.
 - Téléphone : l’icône « Plus » de la barre du bas montre trois traits au lieu de trois points.
 - Recherche : les noms ressemblants ne sont proposés que si aucun nom ne contient la saisie.
 - Recherche : les joueurs trouvés n’affichent plus le poste ni les saisons, seulement le club.
