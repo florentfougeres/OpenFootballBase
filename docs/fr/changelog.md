@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-07
+- Téléphone : l’icône « Plus » de la barre du bas montre trois traits au lieu de trois points.
 - Recherche : les noms ressemblants ne sont proposés que si aucun nom ne contient la saisie.
 - Recherche : les joueurs trouvés n’affichent plus le poste ni les saisons, seulement le club.
 - Statistiques d'un joueur : un lien de source par page Wikipedia d'où vient le tableau.

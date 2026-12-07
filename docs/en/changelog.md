@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-07
+- Phones: the "More" icon in the bottom bar is three lines instead of three dots.
 - Search: lookalike names are only suggested when no name contains what was typed.
 - Search: player results no longer show the position or the season range, only the club.
 - Player statistics: one source link per Wikipedia page the table was read from.
