@@ -4,7 +4,7 @@
 
   // Navigation principale sur mobile : une pilule flottante en bas, à portée du pouce, avec des libellés toujours visibles.
   // Cinq entrées : Accueil, Explorer, Recherche (bouton central, ouvre la recherche en plein écran), Compétitions, Plus (composition, suivis, couverture, à propos, réglages).
-  // Une capsule glisse sous l'entrée active. Les réglages et les pages secondaires (Ballon d'Or, couverture, à propos) sont dans la page Réglages, par l'engrenage de la barre du haut.
+  // Une capsule glisse sous l'entrée active. Les réglages et les pages secondaires (Ballon d'Or, couverture, à propos) sont atteints depuis la page « Plus ».
   const current = $derived(route.parts[0] ?? "home");
   const GROUPS: Record<string, string[]> = {
     home: ["home"],

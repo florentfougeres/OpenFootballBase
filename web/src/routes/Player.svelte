@@ -284,7 +284,7 @@
   </header>
 
   <!-- Collante sous la barre du haut (mobile) : on change de vue sans remonter. Fond plein, pas de flou. -->
-  <div class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mt-3 bg-bg px-4 py-2 sm:mx-0 sm:px-0 lg:top-0">
+  <div class="sticky top-[calc(var(--head)+env(safe-area-inset-top))] z-20 -mx-4 mt-3 bg-bg px-4 py-2 sm:mx-0 sm:px-0 lg:top-0">
     <Segmented label={t("plViews")} idPrefix="ptab" value={tab} onselect={setTab} items={tabs.map((v) => ({ key: v, label: t(TAB_LABEL[v]) }))} />
   </div>
 

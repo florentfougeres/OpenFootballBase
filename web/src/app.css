@@ -37,6 +37,8 @@
   --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Hauteur de la barre du haut sur mobile : les éléments collants se placent dessous. */
+:root { --head: 2.75rem; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {                    /* plus de défilement doux ni de glissements ; les changements de couleur d'état restent, et le spinner de chargement tourne (retour utile) */
   html { scroll-behavior: auto; }

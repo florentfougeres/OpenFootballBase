@@ -9,6 +9,8 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-07
+- Phones: the settings gear is gone from the top bar; settings are under "More".
+- Phones: shorter top bar and less empty space above the page content.
 - Maps: a reserve team ("Lille II", "Benfica B", "Jong Ajax") is shown with its club, as one crest and one step.
 - Player page on a phone: a shorter header, with the bookmark alone in its corner; Wikipedia, Transfermarkt and FBref are at the bottom of the Profile tab.
 - Club page: the teams of the league table and the next opponent are clickable, and the table is set like the one of the competition page.

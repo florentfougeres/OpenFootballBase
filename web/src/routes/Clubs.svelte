@@ -56,7 +56,7 @@
   {#each groups as g (g.code)}
     <section class="mt-6" aria-labelledby="g-{g.code}">
       <!-- En-tête de pays collant (esprit FotMob) : on sait toujours dans quel pays on défile. -->
-      <h2 id="g-{g.code}" class="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 flex items-center gap-2.5 bg-bg/95 px-4 py-2 text-xl font-bold backdrop-blur lg:top-0"><Flag code={g.flag} label={g.name} size={22} /> {g.name}
+      <h2 id="g-{g.code}" class="sticky top-[calc(var(--head)+env(safe-area-inset-top))] z-10 -mx-4 flex items-center gap-2.5 bg-bg/95 px-4 py-2 text-xl font-bold backdrop-blur lg:top-0"><Flag code={g.flag} label={g.name} size={22} /> {g.name}
         <span class="display text-base font-semibold text-muted">{g.items.length}</span></h2>
       <div class="card mt-1 overflow-hidden">
         <ul class="-mb-px grid lg:grid-cols-2 lg:gap-x-px lg:bg-line/60">

@@ -89,7 +89,7 @@
   {:else if !app.ready}
     <div class="mx-auto max-w-6xl px-4"><Spinner /><p class="text-sm text-muted">{t("loading")}</p></div>
   {:else}
-    <div class="mx-auto px-4 py-8 {head === 'lineup' ? 'max-lg:py-3' : ''} {head === 'competition' || head === 'competitions' || head === 'club' || head === 'coverage' || head === 'players' || head === 'explore' || head === 'lineup' ? 'max-w-[88rem]' : 'max-w-6xl'}">
+    <div class="mx-auto px-4 py-8 {head === 'lineup' ? 'max-lg:py-3' : 'max-lg:pt-2'} {head === 'competition' || head === 'competitions' || head === 'club' || head === 'coverage' || head === 'players' || head === 'explore' || head === 'lineup' ? 'max-w-[88rem]' : 'max-w-6xl'}">
       {#if head === "club"}
         <Club key={route.parts[1]} slug={route.parts[2]} />
       {:else if head === "explore"}

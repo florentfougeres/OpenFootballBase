@@ -218,7 +218,7 @@
         <p class="card p-4 text-muted">{t("sqNoMatch")}</p>
       {:else}
         <div class="card">
-          <div class="sticky top-14 z-10 hidden items-center gap-3 rounded-t-[inherit] border-b border-line/60 bg-surface px-4 py-2.5 text-xs font-medium text-muted sm:grid sm:px-5 {COLS}" role="row">
+          <div class="sticky top-(--head) z-10 hidden items-center gap-3 rounded-t-[inherit] border-b border-line/60 bg-surface px-4 py-2.5 text-xs font-medium text-muted sm:grid sm:px-5 {COLS}" role="row">
             {#each [["num", "plColNum", "justify-end"], ["name", "plSortName", ""], ["pos", "plColPos", ""], ["club", "plSortClub", ""]] as [k, key, cls]}
               <div role="columnheader" aria-sort={sort === k ? (desc ? "descending" : "ascending") : "none"}>
                 <button type="button" class="flex w-full items-center gap-1 text-left hover:text-fg {cls}" onclick={() => sortBy(k as SortKey)}>
