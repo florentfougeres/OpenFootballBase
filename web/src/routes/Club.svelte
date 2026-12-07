@@ -17,6 +17,7 @@
   import Spinner from "../components/Spinner.svelte";
   import WikiButton from "../components/WikiButton.svelte";
   import ClubMap from "../components/ClubMap.svelte";
+  import SquadOrigins from "../components/SquadOrigins.svelte";
   import ClubOverview from "../components/ClubOverview.svelte";
   import ErrorBox from "../components/ErrorBox.svelte";
 
@@ -201,8 +202,9 @@
 
   // Mode d'affichage : liste (par défaut) ou cartes, mémorisé dans le navigateur du visiteur.
   const MODE_KEY = "openfootballbase.squadView";
-  let mode: "list" | "cards" = $state((() => { try { return localStorage.getItem(MODE_KEY) === "cards" ? "cards" : "list"; } catch { return "list"; } })());
-  const setMode = (m: "list" | "cards") => { mode = m; try { localStorage.setItem(MODE_KEY, m); } catch { /* stockage indisponible */ } };
+  type Mode = "list" | "cards" | "map";
+  let mode: Mode = $state((() => { try { const m = localStorage.getItem(MODE_KEY); return m === "cards" || m === "map" ? m : "list"; } catch { return "list"; } })());
+  const setMode = (m: Mode) => { mode = m; try { localStorage.setItem(MODE_KEY, m); } catch { /* stockage indisponible */ } };
   const exportCsv = () => downloadCsv(`${seasonSlug(label ?? "")}-${(title ?? key).replace(/[^\w]+/g, "-")}.csv`,
     ["season", "club", "shirt_number", "player", "player_qid", "position", "nationality", "age"],
     shown.map((r) => [label, title, r.shirt_number, r.player, String(r.key).startsWith("name:") ? "" : r.key, r.position, r.nationality, ageOf(r)]));
@@ -300,19 +302,19 @@
         items={tabs.map((v) => ({ key: v, label: t(v === "glance" ? "ovTab" : v === "overview" ? "clubOverview" : v === "squad" ? "sqTab" : v === "moves" ? "mvTab" : v === "coaches" ? "coaches" : "honours"), short: v === "overview" ? t("clubOverviewS") : v === "moves" ? t("mvTabS") : v === "coaches" ? t("coachesS") : v === "honours" ? t("honoursS") : undefined }))} />
     {/if}
     {#if (tab === "squad" || tab === "moves") && d.ours && seasonList.length}
-      <div class="mt-2 flex items-center gap-2">
+      <div class="mt-2 flex flex-wrap items-center gap-1 sm:gap-2">
         <div class="flex shrink-0 items-center gap-1" role="group" aria-label={t("changeSeason")}>
-          {#if older}<a class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-muted no-underline transition hover:bg-surface-2 hover:text-fg sm:size-9" href={to(older.season)} aria-label="{t('prevSeason')} {older.season}">‹</a>
-          {:else}<span class="grid size-10 place-items-center rounded-xl border border-line/60 text-muted/40 sm:size-9" aria-hidden="true">‹</span>{/if}
-          <button type="button" class="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold tabular-nums transition hover:bg-surface-2 sm:h-9" aria-haspopup="dialog" onclick={() => (seasonSheet = true)}>
+          {#if older}<a class="grid h-10 w-8 place-items-center rounded-xl border border-line bg-surface text-muted no-underline transition hover:bg-surface-2 hover:text-fg sm:size-9" href={to(older.season)} aria-label="{t('prevSeason')} {older.season}">‹</a>
+          {:else}<span class="grid h-10 w-8 place-items-center rounded-xl border border-line/60 text-muted/40 sm:size-9" aria-hidden="true">‹</span>{/if}
+          <button type="button" class="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-2.5 text-sm font-semibold tabular-nums transition hover:bg-surface-2 sm:h-9 sm:px-3.5" aria-haspopup="dialog" onclick={() => (seasonSheet = true)}>
             {label}{#if level(current ?? {})}<span class="text-xs font-bold text-accent" title={t("divTip")}>D{level(current ?? {})}</span>{/if}
             <svg viewBox="0 0 24 24" class="size-4 text-muted" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
-          {#if newer}<a class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-muted no-underline transition hover:bg-surface-2 hover:text-fg sm:size-9" href={to(newer.season)} aria-label="{t('nextSeason')} {newer.season}">›</a>
-          {:else}<span class="grid size-10 place-items-center rounded-xl border border-line/60 text-muted/40 sm:size-9" aria-hidden="true">›</span>{/if}
+          {#if newer}<a class="grid h-10 w-8 place-items-center rounded-xl border border-line bg-surface text-muted no-underline transition hover:bg-surface-2 hover:text-fg sm:size-9" href={to(newer.season)} aria-label="{t('nextSeason')} {newer.season}">›</a>
+          {:else}<span class="grid h-10 w-8 place-items-center rounded-xl border border-line/60 text-muted/40 sm:size-9" aria-hidden="true">›</span>{/if}
         </div>
         {#if tab === "squad"}
-          <div class="ml-auto flex min-w-0 items-center gap-2">
+          <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
             {#if natOptions.length > 1}
               <select class="h-9 min-w-0 rounded-xl border border-line bg-surface px-3 text-sm max-sm:hidden" bind:value={fNat} aria-label={t("sqFilterNat")}>
                 <option value="">{t("sqAllNats")}</option>
@@ -329,11 +331,11 @@
               </button>
             {/if}
             <div class="inline-flex shrink-0 rounded-xl border border-line bg-surface p-0.5" role="group" aria-label={t("viewMode")}>
-              {#each [["list", "viewList"], ["cards", "viewCards"]] as [m, k]}
-                <button type="button" class="grid size-9 place-items-center rounded-[0.6rem] transition sm:size-8 {mode === m ? 'bg-accent text-accent-fg' : 'text-muted hover:text-fg'}" aria-pressed={mode === m} aria-label={t(k)} title={t(k)}
-                  onclick={() => setMode(m as "list" | "cards")}>
+              {#each [["list", "viewList"], ["cards", "viewCards"], ["map", "viewMap"]] as [m, k]}
+                <button type="button" class="grid h-9 w-8 place-items-center rounded-[0.6rem] transition sm:size-8 {mode === m ? 'bg-accent text-accent-fg' : 'text-muted hover:text-fg'}" aria-pressed={mode === m} aria-label={t(k)} title={t(k)}
+                  onclick={() => setMode(m as Mode)}>
                   <svg viewBox="0 0 24 24" class="size-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    {#if m === "list"}<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />{:else}<rect x="4" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" />{/if}
+                    {#if m === "list"}<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />{:else if m === "map"}<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14" />{:else}<rect x="4" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" />{/if}
                   </svg>
                 </button>
               {/each}
@@ -447,6 +449,8 @@
 
         {#if !shown.length}
           <p class="card mt-4 p-4 text-muted">{t("sqNoMatch")}</p>
+        {:else if mode === "map"}
+          <div class="mt-4"><SquadOrigins players={shown} season={label ?? ""} selfQid={d.w?.wikidata_qid ?? null} selfTitle={title ?? ""} /></div>
         {:else if mode === "list"}
           <div class="mt-4">
           <div class="card gap-x-8 p-4 sm:p-5 xl:columns-2">

@@ -14,6 +14,7 @@
   import Logo from "../components/Logo.svelte";
   import PlayerHonours from "../components/PlayerHonours.svelte";
   import CareerList from "../components/CareerList.svelte";
+  import ClubsMap, { type MapStop } from "../components/ClubsMap.svelte";
   import CoachCareer from "../components/CoachCareer.svelte";
   import { coachData, currentJob } from "../lib/coach";
   import PlayerNow from "../components/PlayerNow.svelte";
@@ -29,11 +30,11 @@
   const res = resource(async () => {
     const [p] = await q(`SELECT any_value(player) AS name, any_value(player_qid) AS qid, any_value(link_title) AS link_title,
         arg_max(nat_flag, season) AS flag, arg_max(nationality, season) AS nat,
-        arg_max(club, season) AS club, max(season) AS last, arg_max(position, season) AS pos, arg_max(shirt_number, season) AS num, (SELECT max(season) FROM squad) AS latest FROM squad WHERE COALESCE(player_qid, 'name:' || player) = ?`, [key]);
+        arg_max(club, season || CASE WHEN stint = 'loan_out' THEN '0' ELSE '1' END) AS club, max(season) AS last, arg_max(position, season) AS pos, arg_max(shirt_number, season) AS num, (SELECT max(season) FROM squad) AS latest FROM squad WHERE COALESCE(player_qid, 'name:' || player) = ?`, [key]);
     if (!p || !p.name) return null;
     let birth: any = null;
     if (p.qid && app.has.birth) birth = (await q(`SELECT birth_date, precision FROM birth WHERE player_qid = ?`, [p.qid]))[0] ?? null;
-    const career = app.has.career ? await q(`SELECT c.seq, c.start_year, c.end_year, c.years_raw, c.club_name, c.club_link, c.loan, c.apps, c.goals, c.source_title, w.wikidata_qid AS club_qid, w.logo_url AS club_logo, w.colors_hex AS club_colors
+    const career = app.has.career ? await q(`SELECT c.seq, c.start_year, c.end_year, c.years_raw, c.club_name, c.club_link, c.loan, c.apps, c.goals, c.source_title, w.wikidata_qid AS club_qid, w.logo_url AS club_logo, w.colors_hex AS club_colors, w.lat AS club_lat, w.lon AS club_lon
         FROM career c LEFT JOIN club w ON ${app.careerHasClubQid ? "w.wikidata_qid = c.club_qid" : "w.wikipedia_title = c.club_link"} WHERE COALESCE(c.player_qid, 'name:' || c.player) = ? ORDER BY c.seq`, [key]) : [];
     let profile: any = app.has.player_profile
       ? (await q(`SELECT full_name, birth_place, height_cm, photo_caption, photo_url, photo_page, photo_license, photo_author FROM player_profile
@@ -119,7 +120,24 @@
     if (country.flag) parts[parts.length - 1] = country.name;
     return parts.join(", ");
   }
-  const kit = $derived(kitColours(d?.p.club ? clubOf(d.p.club).colors_hex : null));
+  // Le club sous le nom. Il n'est donné comme actuel que s'il l'est : l'effectif de la saison en cours, ou un passage que la carrière dit en cours.
+  // Sinon c'est le dernier club connu, daté : nos effectifs ne couvrent pas tous les championnats, le dernier d'entre eux peut être vieux de dix ans.
+  const home = $derived.by(() => {
+    if (!d) return null;
+    const squad = d.p.club ? clubOf(d.p.club) : null;
+    const fromSquad = (note: string, when: string) => squad && { name: clubName(squad), club: squad, to: href("club", squad.wikidata_qid || enc(d.p.club)), note, when };
+    if (d.p.last === d.p.latest) return fromSquad("", "");
+    const fromCareer = (r: any, note: string, when: string) => ({ name: r.club_name as string, club: { logo_url: r.club_logo, colors_hex: r.club_colors, club_name: r.club_name },
+      to: r.club_qid ? href("club", r.club_qid) : null, note, when });
+    const open = d.career.filter((r: any) => isOngoing(r.years_raw));
+    if (open.length) return fromCareer(open[open.length - 1], "", "");
+    const end = (r: any) => Number(r.end_year ?? r.start_year ?? 0);
+    const last = d.career.reduce((a: any, r: any) => (!a || end(r) >= end(a) ? r : a), null as any);
+    // La carrière prime si elle va au moins aussi loin que le dernier effectif.
+    if (last && end(last) >= Number(String(d.p.last).slice(0, 4))) return fromCareer(last, t("lastClubKnown"), String(end(last)));
+    return fromSquad(t("lastSquadKnown"), String(d.p.last));
+  });
+  const kit = $derived(kitColours(home?.club.colors_hex ?? null));
   const isPhone = $derived(typeof matchMedia === "function" && matchMedia("(max-width: 639px)").matches);
   // Sélection A uniquement (les équipes de jeunes ont leurs propres lignes dans le tableau).
   const senior = $derived(d?.national.find((r) => !/\bU\d{2}\b|under/i.test(r.team_name)) ?? null);
@@ -152,10 +170,30 @@
     const ticks = Array.from({ length: Math.ceil(span / step) + 1 }, (_, i) => min + i * step).filter((y) => y <= max).map((y) => ({ y, left: (100 * (y - min)) / span }));
     return { bars, lanes: lanes.length, ticks };
   });
-  // Vue du parcours : tableau (par défaut) ou frise, au choix du visiteur, mémorisée dans son navigateur.
+  // Carte du parcours : un écusson par club, numéroté dans l'ordre des passages (un retour au club ajoute son numéro), relié par le trajet.
+  const trip = $derived.by(() => {
+    const rows: any[] = d?.career ?? [];
+    const stops = new Map<string, MapStop & { steps: number[] }>();
+    const line: [number, number][] = [];
+    let step = 0, last = "", off = 0;
+    for (const r of rows) {
+      if (r.club_lat == null || r.club_lon == null) { off++; continue; }
+      const id = String(r.club_qid ?? r.club_link);
+      if (id === last) continue;
+      last = id; step++;
+      let s = stops.get(id);
+      if (!s) stops.set(id, (s = { id, lat: r.club_lat, lon: r.club_lon, name: r.club_name, logo: r.club_logo, color: r.club_colors, size: 32, steps: [] }));
+      s.steps.push(step);
+      line.push([r.club_lon, r.club_lat]);
+    }
+    if (stops.size < 2) return null;
+    return { stops: [...stops.values()].map((s) => ({ ...s, badge: s.steps.join(", ") })), line, off };
+  });
+  // Vue du parcours : tableau (par défaut), frise ou carte, au choix du visiteur, mémorisée dans son navigateur.
   const VIEW_KEY = "openfootballbase.careerView";
-  let careerView: "table" | "timeline" = $state((() => { try { return localStorage.getItem(VIEW_KEY) === "timeline" ? "timeline" : "table"; } catch { return "table"; } })());
-  const setCareerView = (v: "table" | "timeline") => { careerView = v; try { localStorage.setItem(VIEW_KEY, v); } catch { /* stockage indisponible */ } };
+  type CareerView = "table" | "timeline" | "map";
+  let careerView: CareerView = $state((() => { try { const v = localStorage.getItem(VIEW_KEY); return v === "timeline" || v === "map" ? v : "table"; } catch { return "table"; } })());
+  const setCareerView = (v: CareerView) => { careerView = v; try { localStorage.setItem(VIEW_KEY, v); } catch { /* stockage indisponible */ } };
   const sum = (rows: any[], k: "apps" | "goals") => rows.reduce((n, r) => n + (r[k] ?? 0), 0);
   // Résumé de carrière : clubs (toutes les lignes de l'infobox, prêts compris) + sélection A. Pas de passes : Wikipedia ne les publie pas.
   const totals = $derived.by(() => {
@@ -212,10 +250,12 @@
               <a class="inline-flex min-h-8 items-center gap-2 font-semibold no-underline hover:underline" href={href("club", enc(job.link))}><Logo club={clubOf(job.link)} size={22} />{clubName(clubOf(job.link))}</a>
             {:else}<span class="inline-flex min-h-8 items-center gap-2 font-semibold">{#if nationalTeam(job.team).flag}<Flag code={nationalTeam(job.team).flag} size={18} />{/if}{nationalTeam(job.team).name}</span>{/if}
           </p>
-        {:else if d.p.club}
-          {@const c = clubOf(d.p.club)}
+        {:else if home}
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
-            <a class="inline-flex min-h-8 items-center gap-2 font-semibold no-underline hover:underline" href={href("club", c.wikidata_qid || enc(d.p.club))}><Logo club={c} size={22} />{clubName(c)}</a>
+            {#if home.note}<span class="text-muted">{home.note}</span>{/if}
+            {#if home.to}<a class="inline-flex min-h-8 items-center gap-2 font-semibold no-underline hover:underline" href={home.to}><Logo club={home.club} size={22} />{home.name}</a>
+            {:else}<span class="inline-flex min-h-8 items-center gap-2 font-semibold"><Logo club={home.club} size={22} />{home.name}</span>{/if}
+            {#if home.when}<span class="tabular-nums text-muted">{t("inYear")} {home.when}</span>{/if}
           </p>
         {/if}
         {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate">{d.profile.full_name}</p>{/if}
@@ -264,20 +304,24 @@
   <div class="min-w-0">
   {#if d.career.length || d.national.length}
     {@const asTimeline = timeline && careerView === "timeline" && d.career.length > 0}
+    {@const asMap = trip && careerView === "map"}
     <section class="card mt-4 overflow-hidden sm:mt-6">
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <h2 class="text-lg font-bold">{t("carTitle")}</h2>
-        {#if timeline}
+        {#if timeline || trip}
           <div class="inline-flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label={t("viewMode")}>
-            {#each [["table", "tlTable"], ["timeline", "tlTimeline"]] as [v, k]}
+            {#each [["table", "tlTable"], ...(timeline ? [["timeline", "tlTimeline"]] : []), ...(trip ? [["map", "viewMap"]] : [])] as [v, k] (v)}
               <button type="button" class="rounded-md px-3 py-1 text-sm font-medium transition {careerView === v ? 'bg-accent text-accent-fg' : 'text-muted hover:text-fg'}"
-                aria-pressed={careerView === v} onclick={() => setCareerView(v as "table" | "timeline")}>{t(k)}</button>
+                aria-pressed={careerView === v} onclick={() => setCareerView(v as CareerView)}>{t(k)}</button>
             {/each}
           </div>
         {/if}
       </div>
       <div class="border-t border-line/60">
-      {#if asTimeline}
+      {#if asMap && trip}
+        <ClubsMap flush stops={trip.stops} line={trip.line} label="{t('viewMap')}, {d.p.name}" />
+        {#if trip.off}<p class="border-t border-line/60 px-5 py-2 text-xs text-muted">{trip.off} {t("pathOffMap")}</p>{/if}
+      {:else if asTimeline}
         <div class="px-5 pb-3 pt-4">
         <div class="relative" style:height="{timeline.lanes * 2.75 + 1.5}rem" role="list">
         {#each timeline.ticks as tk}<span class="absolute top-0 h-full border-l border-dashed border-line" style:left="{tk.left}%" aria-hidden="true"></span>{/each}

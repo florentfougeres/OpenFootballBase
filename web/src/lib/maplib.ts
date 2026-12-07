@@ -1,6 +1,8 @@
 // MapLibre GL JS, chargé à la demande (le moteur pèse ≈ 300 Ko compressés : seules les pages qui affichent une carte le téléchargent) et fond de carte CARTO clair/sombre selon le thème.
 const BASE = "https://basemaps.cartocdn.com/gl/";
 export const STYLE = { light: BASE + "positron-gl-style/style.json", dark: BASE + "dark-matter-gl-style/style.json" };
+/** Fond sans aucun nom de lieu, pour les cartes dont les repères portent l'information. */
+export const STYLE_BARE = { light: BASE + "positron-nolabels-gl-style/style.json", dark: BASE + "dark-matter-nolabels-gl-style/style.json" };
 
 /** Thème sombre : forcé (`data-theme`) ou, à défaut, celui du système (l'app est sombre sauf demande contraire). */
 export const isDark = (): boolean => {

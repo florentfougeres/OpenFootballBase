@@ -8,6 +8,11 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 
 ## Site and tooling
 
+### 2026-12-07
+- Player page: the club under the name is no longer the last known squad shown as current. For a player missing from this season's squads, it is the club their career gives as ongoing, otherwise "Last known club" with the year.
+- Where a squad comes from: a map view in the Squad tab of a club shows the clubs its players played for before, with the list of clubs and players.
+- Player pages: the career has a map view, clubs numbered in order and joined by a line.
+
 ### 2026-12-03
 - France national team: the section now lives under Competitions › National teams (it left the sidebar, the More menu and the country page).
 
