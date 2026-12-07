@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-07
+- Squad map: a heading says what is shown, with two choices (all former clubs, or just before joining); only spells before joining the club count.
 - Player page: the club under the name is no longer the last known squad shown as current. For a player missing from this season's squads, it is the club their career gives as ongoing, otherwise "Last known club" with the year.
 - Where a squad comes from: a map view in the Squad tab of a club shows the clubs its players played for before, with the list of clubs and players.
 - Player pages: the career has a map view, clubs numbered in order and joined by a line.
