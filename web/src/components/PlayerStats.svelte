@@ -4,7 +4,7 @@
   import Flag from "./Flag.svelte";
   import Logo from "./Logo.svelte";
 
-  let { club, national, source }: { club: Row[]; national: Row[]; source?: string } = $props();
+  let { club, national, sources = [] }: { club: Row[]; national: Row[]; sources?: Row[] } = $props();
 
   type View = "club" | "season" | "comp" | "nat";
   const VIEW_KEY = "openfootballbase.statsView";
@@ -430,6 +430,6 @@
     </div>
   {/if}
   <p class="border-t border-line px-5 py-3 text-xs text-muted">{t("statsNote")}
-    {#if source}<a class="link" href={wikiUrl("en", source)} hreflang="en" target="_blank" rel="noopener">{t("statsSrc")}</a>{/if}
+    {#if sources.length}{t("statsSrc")}{#each sources as src (src.source_lang ?? "en")}{@const lang = String(src.source_lang ?? "en")}{" "}<a class="link" href={wikiUrl(lang, src.source_title)} hreflang={lang} target="_blank" rel="noopener" aria-label="{t("statsSrc")} ({lang.toUpperCase()})">{lang.toUpperCase()}</a>{/each}{/if}
     {t("statsReading")}</p>
 </section>

@@ -17,7 +17,7 @@
     const [clubs, players, world] = await Promise.all([
       q(`SELECT DISTINCT club FROM club_season WHERE strip_accents(club) ILIKE strip_accents(?) LIMIT 40`, [like]),
       q(`SELECT any_value(player) AS player, COALESCE(player_qid, 'name:' || player) AS key, any_value(link_title) AS link_title,
-           any_value(nat_flag) AS flag, any_value(nationality) AS nat, count(DISTINCT season) AS n, min(season) AS first, max(season) AS last FROM squad
+           any_value(nat_flag) AS flag, any_value(nationality) AS nat, count(DISTINCT season) AS n FROM squad
          WHERE strip_accents(player) ILIKE strip_accents(?) GROUP BY COALESCE(player_qid, 'name:' || player) ORDER BY n DESC, player LIMIT 30`, [like]),
       q(`SELECT wikidata_qid AS qid, name_local, name_en, country_iso, city, logo_url, logo_commons_url, colors_hex FROM club
          WHERE NOT has_squads AND (strip_accents(name_local) ILIKE strip_accents(?) OR strip_accents(coalesce(name_en, '')) ILIKE strip_accents(?))
@@ -55,7 +55,6 @@
               <li class="flex items-center gap-3 px-4 py-2.5">
                 <Flag code={p.flag} label={p.nat} />
                 <a class="link" href={href("player", enc(p.key))}>{p.player}</a>
-                <span class="ml-auto text-xs text-muted">{p.first} – {p.last}</span>
               </li>
             {/each}
           </ul>

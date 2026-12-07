@@ -56,7 +56,7 @@
         WHERE COALESCE(c.player_qid, 'name:' || c.player) = ? ORDER BY c.seq`, [key]) : [];
     const statNat = app.has.stat_national ? await q(`SELECT seq, team, team_link, year, competition_group, apps, goals FROM stat_national
         WHERE COALESCE(player_qid, 'name:' || player) = ? ORDER BY seq`, [key]) : [];
-    const statSource = statClub.length && app.has.stat_source ? (await q(`SELECT source_title FROM stat_source WHERE COALESCE(player_qid, 'name:' || player) = ?`, [key]))[0]?.source_title : undefined;
+    const statSources = statClub.length && app.has.stat_source ? await q(`SELECT * FROM stat_source WHERE COALESCE(player_qid, 'name:' || player) = ?`, [key]) : [];
     const urls: Record<string, string> = {};
     if (p.qid && app.has.entity_wiki) for (const r of await q(`SELECT lang, title FROM entity_wiki WHERE qid = ?`, [p.qid])) urls[r.lang] = wikiUrl(r.lang, r.title);
     if (!urls.en && p.link_title) urls.en = wikiUrl("en", p.link_title);
@@ -65,7 +65,7 @@
       const c = (await q(`SELECT * FROM coach_profile WHERE coach_qid = ?`, [p.qid]))[0];
       if (c?.photo_url) profile = { ...(profile ?? {}), photo_url: c.photo_url, photo_page: c.photo_page, photo_license: c.photo_license, photo_author: c.photo_author };
     }
-    return { p, birth, profile, career, national, statClub, statNat, statSource, urls, coach, external };
+    return { p, birth, profile, career, national, statClub, statNat, statSources, urls, coach, external };
   });
   const d = $derived(res.data);
   const statRows = $derived((d?.statClub ?? []).map((r: any) => ({ ...r, club: loanClub(String(r.club ?? ""), t("loanTag")) })));
@@ -370,7 +370,7 @@
 
   {#if tab === "stats" && d.statClub.length}
     <div role="tabpanel" id="ppanel-stats" aria-labelledby="ptab-stats">
-      <PlayerStats club={statRows} national={d.statNat} source={d.statSource} />
+      <PlayerStats club={statRows} national={d.statNat} sources={d.statSources} />
     </div>
   {/if}
 

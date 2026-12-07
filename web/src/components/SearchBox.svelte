@@ -126,7 +126,6 @@
                   {:else}<Flag code={h.flag} size={22} />{/if}
                 </span>
                 <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-fg">{h.label}</span>{#if h.sub}<span class="block truncate text-xs text-muted">{h.sub}</span>{/if}</span>
-                {#if h.meta}<span class="shrink-0 text-xs tabular-nums text-muted">{h.meta}</span>{/if}
               </a>
             {/each}
           {/if}

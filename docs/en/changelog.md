@@ -9,6 +9,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-07
+- Search: lookalike names are only suggested when no name contains what was typed.
+- Search: player results no longer show the position or the season range, only the club.
+- Player statistics: one source link per Wikipedia page the table was read from.
 - Phones: the settings gear is gone from the top bar; settings are under "More".
 - Phones: shorter top bar and less empty space above the page content.
 - Maps: a reserve team ("Lille II", "Benfica B", "Jong Ajax") is shown with its club, as one crest and one step.

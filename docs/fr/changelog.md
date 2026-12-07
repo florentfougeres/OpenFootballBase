@@ -9,6 +9,9 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-07
+- Recherche : les noms ressemblants ne sont proposés que si aucun nom ne contient la saisie.
+- Recherche : les joueurs trouvés n’affichent plus le poste ni les saisons, seulement le club.
+- Statistiques d'un joueur : un lien de source par page Wikipedia d'où vient le tableau.
 - Téléphone : l'engrenage disparaît de la barre du haut ; les réglages sont dans « Plus ».
 - Téléphone : barre du haut plus basse et moins de vide au-dessus du contenu.
 - Cartes : une équipe réserve (« Lille II », « Benfica B », « Jong Ajax ») est montrée avec son club, en un seul écusson et une seule étape.
