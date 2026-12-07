@@ -60,7 +60,8 @@
           const [w, e] = cut(list.map((s) => s.lon)), [so, no] = cut(list.map((s) => s.lat));
           bounds.extend([w, so]); bounds.extend([e, no]);
         } else for (const s of list) bounds.extend([s.lon, s.lat]);
-        const fit = { padding: { top: 44, bottom: 52, left: 44, right: 56 }, maxZoom: 6.5 };
+        // Sur téléphone, le haut est plus dégagé : le bouton plein écran ne doit pas recouvrir un écusson.
+        const fit = { padding: { top: window.innerWidth < 640 ? 76 : 44, bottom: 52, left: 44, right: 56 }, maxZoom: 6.5 };
         map = new maplibre.Map({
           container: el, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true,
           maxZoom: 11, style: dark ? STYLE_BARE.dark : STYLE_BARE.light, bounds, fitBoundsOptions: fit,

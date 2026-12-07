@@ -2,6 +2,7 @@
   import { app, enc, href, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
+  import { seniorTeam } from "../lib/format";
   import ClubsMap, { type MapStop } from "./ClubsMap.svelte";
   import ErrorBox from "./ErrorBox.svelte";
   import Flag from "./Flag.svelte";
@@ -23,7 +24,8 @@
     const until = Number(season.slice(0, 4));
     const self = (r: Row): boolean => Boolean((selfQid && r.qid === selfQid) || r.club_link === selfTitle);
     const byKey = new Map<string, Row[]>();
-    for (const r of rows) if (r.start_year != null && Number(r.start_year) <= until) byKey.set(r.key as string, [...(byKey.get(r.key as string) ?? []), r]);
+    const senior = seniorTeam(rows);          // « Lille II » compte comme « Lille » (et la réserve du club comme le club)
+    for (const r of rows.map((x): Row => { const s = senior(x); return s === x ? x : { ...s, key: x.key, start_year: x.start_year, loan: x.loan }; })) if (r.start_year != null && Number(r.start_year) <= until) byKey.set(r.key as string, [...(byKey.get(r.key as string) ?? []), r]);
     return list.map((player) => {
       const path = byKey.get(player.key as string) ?? [];
       // L'arrivée : le dernier passage au club. Un retour de prêt n'en est pas une, on remonte au passage d'avant les prêts.

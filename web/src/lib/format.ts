@@ -135,3 +135,17 @@ export const kitColours = (hex: unknown): string[] => {
   const pale = (c: string) => [1, 3, 5].every((i) => parseInt(c.slice(i, i + 2), 16) > 225);
   return list.length > 1 && pale(list[0]) && !pale(list[1]) ? [list[1], list[0], ...list.slice(2)] : list;
 };
+
+/** « Lille II », « Benfica B », « Jong Ajax » : le nom du club dont c'est l'équipe réserve ou de jeunes (le nom lui-même sinon). */
+const firstTeamName = (name: string) => name.replace(/^Jong |\s+(?:\(?(?:II|B|2|reserves|U-?\d{2})\)?|Castilla)$/i, "");
+
+/** Cartes : une réserve est au même endroit que son club. Rend, pour une ligne de réserve, la ligne de l'équipe première trouvée dans `rows` à proximité
+ *  (la proximité écarte les homonymes) ; toute autre ligne est rendue telle quelle. */
+export function seniorTeam(rows: Row[], lat = "lat", lon = "lon"): (r: Row) => Row {
+  const seniors = rows.filter((r) => r[lat] != null && firstTeamName(String(r.club_name)) === r.club_name);
+  return (r) => {
+    const base = firstTeamName(String(r.club_name));
+    if (base === r.club_name) return r;
+    return seniors.find((s) => s.club_name === base && (r[lat] == null || (Math.abs(Number(s[lat]) - Number(r[lat])) < 0.5 && Math.abs(Number(s[lon]) - Number(r[lon])) < 0.7))) ?? r;
+  };
+}

@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-07
+- Cartes : une équipe réserve (« Lille II », « Benfica B », « Jong Ajax ») est montrée avec son club, en un seul écusson et une seule étape.
 - Fiche joueur sur téléphone : en-tête plus court, avec le signet seul dans son coin ; Wikipédia, Transfermarkt et FBref sont en bas de l'onglet Profil.
 - Fiche club : les équipes du classement et le prochain adversaire sont cliquables, et le classement est présenté comme celui de la page du championnat.
 - Le choix d'affichage de la carrière ou de l'effectif est maintenant trois petites icônes, pour ne plus ressembler à des onglets dans un onglet.

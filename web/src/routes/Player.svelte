@@ -3,7 +3,7 @@
   import { app, href, enc, page, route, t } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
-  import { ageAt, clubName, clubOf, isOngoing, natLabel as libNatLabel, nationalTeam, wikiUrl, loanClub, kitColours } from "../lib/format";
+  import { ageAt, clubName, clubOf, isOngoing, natLabel as libNatLabel, nationalTeam, wikiUrl, loanClub, kitColours, seniorTeam } from "../lib/format";
   import { fold } from "../lib/fold";
   import Badge from "../components/Badge.svelte";
   import Crumbs from "../components/Crumbs.svelte";
@@ -184,7 +184,9 @@
     const stops = new Map<string, MapStop & { steps: number[] }>();
     const line: [number, number][] = [];
     let step = 0, last = "", off = 0;
-    for (const r of rows) {
+    const senior = seniorTeam(rows, "club_lat", "club_lon");
+    for (const row of rows) {
+      const r = senior(row);                  // « Lille II » puis « Lille » : un seul écusson, une seule étape
       if (r.club_lat == null || r.club_lon == null) { off++; continue; }
       const id = String(r.club_qid ?? r.club_link);
       if (id === last) continue;
