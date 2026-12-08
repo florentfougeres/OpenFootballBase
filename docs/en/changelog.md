@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-08
+- About page: says that the data scripts and the interface are developed with Claude Code (and the Impeccable skill), that this can introduce errors, and links to the repositories.
 - Player pages: nationality and age are now in the header, under the club. The profile shows the date of birth. On phones the name is large again.
 - League pages: the title and logo follow the season shown ("Ligue 1 Conforama" in 2017/18, "Barclays Premier League" in 2008/09), for eleven leagues. Where no logo of the period is known, the next known one is shown. Needs a data release with the `competition_brand` table.
 - New **national team pages**: crest, FIFA ranking (current, highest, lowest), information, last known squad, matches and honours. Clicking a senior national team on a player page now opens it instead of Wikipedia. Needs a data release with the `national_team` tables.
