@@ -10,6 +10,8 @@
   import Badge from "../components/Badge.svelte";
   import Crumbs from "../components/Crumbs.svelte";
   import FollowButton from "../components/FollowButton.svelte";
+  import ShareButton from "../components/ShareButton.svelte";
+  import { pageLink } from "../lib/share";
   import Segmented from "../components/Segmented.svelte";
   import Sheet from "../components/Sheet.svelte";
   import Flag from "../components/Flag.svelte";
@@ -83,7 +85,13 @@
   $effect(() => { page.name = name ? (label && d?.ours ? `${name} ${label}` : name) : null; return () => { page.name = null; }; });          // titre de l'onglet du navigateur
   const name = $derived(d ? (d.ours ? clubName(d.ours) : app.lang === "fr" ? d.w?.name_local : d.w?.name_en || d.w?.name_local) : "");
   const sub = $derived(d?.w && d.w.name_en && d.w.name_en !== name ? d.w.name_en : d?.w && d.w.name_local !== name ? d.w.name_local : "");
-  const logo = $derived({ logo_url: d?.ours?.logo_url || d?.w?.logo_url || commonsLogo(d?.w?.logo_commons_url),
+  // Page de partage : les clubs avec un effectif ou un écusson (même règle que `scripts/share-pages.py`).
+  const shareUrl = $derived.by(() => {
+    const c = app.clubs.get(key);
+    const page = c?.wikidata_qid && (app.squadClubs.has(key) || c.logo_url) ? `c/${c.wikidata_qid}.html` : null;
+    return pageLink(page, `club/${enc(key)}`);
+  });
+  const logo = $derived({logo_url: d?.ours?.logo_url || d?.w?.logo_url || commonsLogo(d?.w?.logo_commons_url),
     colors_hex: d?.ours?.colors_hex || d?.w?.colors_hex, name_en: d?.ours?.name_en || d?.w?.name_en, name_local: d?.w?.name_local, wikipedia_title: d?.ours?.wikipedia_title });
   const kit = $derived(kitColours(logo.colors_hex));
 
@@ -291,6 +299,7 @@
         </p>
       </div>
       <div class="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1 sm:ml-auto sm:self-start">
+        <ShareButton title={name} url={shareUrl} />
         <FollowButton item={{ kind: "club", id: key, label: name, sub: country, path: `club/${enc(key)}` }} />
       </div>
     </div>

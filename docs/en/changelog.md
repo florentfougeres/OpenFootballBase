@@ -8,6 +8,10 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 
 ## Site and tooling
 
+### 2026-12-08
+- Player and club pages have a "Share" button. The preview of the shared link shows the name, the photo or crest and the current club or city, instead of "OpenFootballBase".
+- Browser tab titles no longer use a long dash.
+
 ### 2026-12-07
 - Line-up on a phone: full screen in the style of match apps. "Fill" places the eleven of a club, the discs show a photo, initials, a number, the position or nothing, badges show club, country or age, and the other actions are in a menu.
 - Line-up: seven more formations.

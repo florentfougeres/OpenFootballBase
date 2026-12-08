@@ -4,6 +4,7 @@
   import { app, route, t } from "../lib/app.svelte";
   import type { Row } from "../lib/app.svelte";
   import { notify } from "../lib/toast.svelte";
+  import { shareLink } from "../lib/share";
   import { DISPLAYS, FORMATION_NAMES, FORMATIONS, PATTERNS, TAGS, decodeLineup, defaultStyle, emptyLineup, encodeLineup, roleLabel, type Display, type Line, type Lineup, type Style, type Tag, canvasPhotos } from "../lib/lineup";
   import { ageAt, clubName, clubOf } from "../lib/format";
   import PosPill from "./PosPill.svelte";
@@ -299,14 +300,7 @@
     lineup.display = d;
   }
 
-  async function share() {
-    const url = `${location.origin}${location.pathname}${base}&${encodeLineup(lineup)}`;
-    // Téléphone : la feuille de partage du système ; ailleurs (ou à défaut) le lien est copié.
-    if (!desktop && typeof navigator.share === "function") {
-      try { await navigator.share({ title: heading, url }); return; } catch (e: any) { if (e?.name === "AbortError") return; }
-    }
-    try { await navigator.clipboard.writeText(url); notify(t("lineupCopied")); } catch { prompt(t("lineupShare"), url); }
-  }
+  const share = () => shareLink(heading, `${location.origin}${location.pathname}${base}&${encodeLineup(lineup)}`);
 
   let svg: SVGSVGElement | undefined = $state();
   let shot = $state<{ url: string; file: File } | null>(null);

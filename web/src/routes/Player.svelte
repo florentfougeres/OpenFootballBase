@@ -10,6 +10,8 @@
   import ErrorBox from "../components/ErrorBox.svelte";
   import Flag from "../components/Flag.svelte";
   import FollowButton from "../components/FollowButton.svelte";
+  import ShareButton from "../components/ShareButton.svelte";
+  import { pageLink } from "../lib/share";
   import Segmented from "../components/Segmented.svelte";
   import Logo from "../components/Logo.svelte";
   import PlayerHonours from "../components/PlayerHonours.svelte";
@@ -140,6 +142,7 @@
   });
   const kit = $derived(kitColours(home?.club.colors_hex ?? null));
   const followItem = $derived({ kind: "player" as const, id: key, label: d?.p.name ?? "", sub: natLabel, path: `player/${enc(key)}` });
+  const shareUrl = $derived(pageLink(/^Q\d+$/.test(key) ? `p/${key}.html` : null, `player/${enc(key)}`));
   // Wikipédia (dans la langue de l'application, sinon en anglais, qui est alors dit), puis Transfermarkt et FBref.
   const links = $derived.by<[string, string][]>(() => {
     const urls = d?.urls ?? {};
@@ -246,7 +249,7 @@
   <!-- Le bandeau ne dit que qui c'est (couleur du club en liseré, photo, nom, club), pour que les onglets viennent juste dessous. -->
   <header class="card relative overflow-hidden">
     <!-- Téléphone : le signet seul dans le coin ; les liens externes sont en bas de l'onglet Profil, pour un en-tête court. -->
-    <div class="absolute right-1 top-2 sm:hidden"><FollowButton bare item={followItem} /></div>
+    <div class="absolute right-1 top-2 flex sm:hidden"><ShareButton bare title={d.p.name} url={shareUrl} /><FollowButton bare item={followItem} /></div>
     {#if kit[0]}<div class="flex h-1.5 border-b border-line" aria-hidden="true"><span class="flex-1" style:background={kit[0]}></span>{#if kit[1]}<span class="w-1/3" style:background={kit[1]}></span>{/if}</div>{/if}
     <div class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-6" style:background={kit[0] ? `color-mix(in oklab, ${kit[0]} 9%, var(--surface))` : "var(--surface)"}>
       {#if d.profile?.photo_url && !photoFailed}
@@ -255,7 +258,7 @@
           onerror={() => (photoFailed = true)} />
       {/if}
       <div class="min-w-0 flex-1">
-        <h1 class="max-sm:pr-9 text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{d.p.name}</h1>
+        <h1 class="max-sm:pr-20text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{d.p.name}</h1>
         {#if job && retired}
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
             <span class="text-muted">{t("coachRole")}</span>
@@ -274,7 +277,7 @@
         {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate">{d.profile.full_name}</p>{/if}
       </div>
       <div class="flex flex-col items-end gap-1 self-start max-sm:hidden">
-        <div class="flex items-center gap-2"><FollowButton item={followItem} /><WikiButton urls={d.urls} kind="wikiPlayer" /></div>
+        <div class="flex items-center gap-2"><ShareButton title={d.p.name} url={shareUrl} /><FollowButton item={followItem} /><WikiButton urls={d.urls} kind="wikiPlayer" /></div>
         {#if d.external.length}
           <p class="flex flex-wrap items-center gap-x-4 text-sm"><span class="sr-only">{t("externalIds")}</span>
             {#each d.external as [label, url] (label)}<a class="link inline-flex min-h-10 items-center gap-1" href={url} target="_blank" rel="noopener">{label}<span aria-hidden="true">↗</span></a>{/each}</p>
