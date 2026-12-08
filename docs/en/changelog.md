@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-08
+- League pages: the title and logo follow the season shown ("Ligue 1 Conforama" in 2017/18, "Barclays Premier League" in 2008/09), for eleven leagues. Where no logo of the period is known, the next known one is shown. Needs a data release with the `competition_brand` table.
 - New **national team pages**: crest, FIFA ranking (current, highest, lowest), information, last known squad, matches and honours. Clicking a senior national team on a player page now opens it instead of Wikipedia. Needs a data release with the `national_team` tables.
 - Club pages: new **Statistics** tab: average age and share of foreign players against the league, new players, players who started at the club, ages, time at the club, experience, longest-serving players and nationalities. The map of former clubs, formerly a squad display, is there too. The league **Stats** tab is now called **Statistics**.
 - League tables now apply points deductions (Everton 40 points in 2023/24, not 48; Juventus 62 in 2022/23, not 72) and name them under the table. Needs a data release with the `points_adjustment` table.

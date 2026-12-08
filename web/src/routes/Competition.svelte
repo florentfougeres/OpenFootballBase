@@ -70,6 +70,16 @@
   // Calculé, pas mémorisé : les onglets apparaissent au fil des chargements (les résultats peuvent arriver avant la liste des saisons), et un choix par défaut figé tôt restait sur « Résultats ».
   const view = $derived(chosen && views.includes(chosen) ? chosen : (views[0] ?? "season"));
   const seasonName = (y: number) => (YEAR_ONLY.has(code) ? String(y) : seasons.data?.find((s) => startYear(s) === y) ?? `${y}/${String(y + 1).slice(2)}`);
+  // Nom de parrainage et logo de la saison affichée. Le palmarès couvre toutes les saisons : il garde l'identité actuelle.
+  const brands = resource(async () => (app.has.competition_brand ? await q(`SELECT code, from_year, to_year, name, logo_url FROM competition_brand WHERE code = ? ORDER BY from_year`, [code]) : []));
+  const shownSeason = $derived(view === "results" ? resPicked ?? resSeasons[0] : view === "honours" ? undefined : label);
+  const era = $derived.by(() => {
+    if (!shownSeason) return undefined;
+    const y = startYear(shownSeason);
+    return brands.data?.find((b) => b.code === code && (b.from_year as number) <= y && (b.to_year == null || y <= (b.to_year as number)));
+  });
+  // Période sans logo connu : celui de la première période suivante qui en a un.
+  const eraLogo = $derived(era ? brands.data?.find((b) => b.code === code && (b.from_year as number) >= (era.from_year as number) && b.logo_url)?.logo_url : comp?.logo_url);
   /** Année du sacre : « 2025/26 » est gagnée en 2026. */
   const wonIn = (y: number) => (seasonName(y).includes("/") ? y + 1 : y);
   const winnersOfSeason = $derived(label ? (winners.data ?? []).filter((w) => w.season_start === startYear(label)) : []);
@@ -89,7 +99,7 @@
 {#if !comp}
   <NotFound message={t("compNotFound")} />
 {:else}
-  <CompHeader title={compName(code)} logo={comp.logo_url as string | null}>
+  <CompHeader title={(era?.name as string | null) ?? compName(code)} logo={(eraLogo ?? null) as string | null}>
     {#snippet fallback()}<Flag code={country.flag} label={country.name} size={36} />{/snippet}
     {#snippet sub()}{#if !isArea(comp.country_code)}<Flag code={country.flag} label={country.name} size={16} />{/if}{#if isArea(comp.country_code)}<span>{country.name}</span>{:else}<a class="link" href={href("country", comp.country_code)}>{country.name}</a>{/if}<span class="-ml-2">{#if !isArea(comp.country_code)}, {comp.level >= 5 ? t("cupKind") : `${t("divisionN")} ${comp.level}`}{/if}</span>{/snippet}
     {#snippet actions()}
