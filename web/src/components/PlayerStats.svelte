@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { href, t, type Row } from "../lib/app.svelte";
+  import { enc, href, t, type Row } from "../lib/app.svelte";
   import { nationalTeam, wikiUrl } from "../lib/format";
   import Flag from "./Flag.svelte";
   import Logo from "./Logo.svelte";
@@ -100,7 +100,7 @@
   const natTeams = $derived.by(() => {
     const m = new Map<string, any>();
     for (const r of national) {
-      const e = m.get(r.team) ?? { team: r.team, link: r.team_link, years: new Map<string, Record<string, Cell>>(), total: none(), order: (() => { const u = /\bU\s?(\d{2})\b/.exec(r.team); return u ? +u[1] : 0; })() };
+      const e = m.get(r.team) ?? { team: r.team, link: r.team_link, page: r.team_page, years: new Map<string, Record<string, Cell>>(), total: none(), order: (() => { const u = /\bU\s?(\d{2})\b/.exec(r.team); return u ? +u[1] : 0; })() };
       const y = e.years.get(r.year) ?? {};
       y[r.competition_group] = add(y[r.competition_group] ?? none(), r as any);
       e.years.set(r.year, y);
@@ -325,7 +325,7 @@
         <div class="flex items-center gap-3">
           <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-surface-2">{#if nt.flag}<Flag code={nt.flag} label={nt.name} size={30} />{/if}</span>
           <div class="min-w-0">
-            <h3 class="text-xl font-extrabold leading-tight tracking-tight">{#if cur.link}<a class="link" href={wikiUrl("en", cur.link)} hreflang="en" target="_blank" rel="noopener">{nt.name}</a>{:else}{nt.name}{/if}</h3>
+            <h3 class="text-xl font-extrabold leading-tight tracking-tight">{#if cur.page}<a class="link" href={href("team", enc(cur.page))}>{nt.name}</a>{:else if cur.link}<a class="link" href={wikiUrl("en", cur.link)} hreflang="en" target="_blank" rel="noopener">{nt.name}</a>{:else}{nt.name}{/if}</h3>
             <p class="text-xs tabular-nums text-muted">{curYears[0]?.y}{curYears.length > 1 ? ` → ${curYears[curYears.length - 1].y}` : ""}, {cur.years.size} {cur.years.size > 1 ? t("statsYears") : t("statsYear1")}</p>
           </div>
         </div>

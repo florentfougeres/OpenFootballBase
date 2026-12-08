@@ -1,6 +1,6 @@
 <script lang="ts">
   // Carrière en liste épurée (une ligne par passage : écusson, club, dates, puis matchs et buts alignés à droite), en sections : clubs, équipe nationale, équipes de jeunes.
-  import { href, t, type Row } from "../lib/app.svelte";
+  import { enc, href, t, type Row } from "../lib/app.svelte";
   import { isOngoing, nationalTeam, wikiUrl } from "../lib/format";
   import Badge from "./Badge.svelte";
   import Flag from "./Flag.svelte";
@@ -41,7 +41,7 @@
           <span class="min-w-0">
             <span class="block font-medium leading-tight">
               {#if nt}
-                {#if r.team_link}<a class="link" href={wikiUrl("en", r.team_link)} hreflang="en" target="_blank" rel="noopener">{nt.name}</a>{:else}{nt.name}{/if}
+                {#if r.team_page}<a class="link" href={href("team", enc(r.team_page as string))}>{nt.name}</a>{:else if r.team_link}<a class="link" href={wikiUrl("en", r.team_link)} hreflang="en" target="_blank" rel="noopener">{nt.name}</a>{:else}{nt.name}{/if}
               {:else}
                 {#if r.loan}<span class="text-muted">→ </span>{/if}{#if r.club_qid}<a class="link" href={href("club", r.club_qid)}>{r.club_name}</a>{:else if r.club_link}<a class="link" href={wikiUrl("en", r.club_link)} hreflang="en" target="_blank" rel="noopener">{r.club_name}</a>{:else}{r.club_name}{/if}
                 {#if r.loan}{" "}<Badge kind="info">{t("loanTag")}</Badge>{/if}

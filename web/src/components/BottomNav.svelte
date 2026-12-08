@@ -8,7 +8,7 @@
   const current = $derived(route.parts[0] ?? "home");
   const GROUPS: Record<string, string[]> = {
     home: ["home"],
-    explore: ["explore", "clubs", "club", "players", "player", "country"],
+    explore: ["explore", "clubs", "club", "players", "player", "country", "team"],
     competitions: ["competitions", "competition", "ballon-dor"],
     more: ["more", "follows", "lineup", "coverage", "about", "settings"],
   };

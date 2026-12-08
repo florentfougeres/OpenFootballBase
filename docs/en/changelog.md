@@ -9,6 +9,8 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-08
+- New **national team pages**: crest, FIFA ranking (current, highest, lowest), information, last known squad, matches and honours. Clicking a senior national team on a player page now opens it instead of Wikipedia. Needs a data release with the `national_team` tables.
+- Club pages: new **Statistics** tab: average age and share of foreign players against the league, new players, players who started at the club, ages, time at the club, experience, longest-serving players and nationalities. The map of former clubs, formerly a squad display, is there too. The league **Stats** tab is now called **Statistics**.
 - League tables now apply points deductions (Everton 40 points in 2023/24, not 48; Juventus 62 in 2022/23, not 72) and name them under the table. Needs a data release with the `points_adjustment` table.
 - A league page opened directly now has the league's name in the tab title, not its code.
 - League pages: the charts at the bottom of the season tab move to a new **Stats** tab, in cards, with a tooltip on hover, touch and keyboard. New: goals per match, home or away results, when goals are scored, age spread. A missing season now leaves a gap in the curves.

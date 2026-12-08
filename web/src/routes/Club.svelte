@@ -22,6 +22,7 @@
   import SquadOrigins from "../components/SquadOrigins.svelte";
   import ViewToggle from "../components/ViewToggle.svelte";
   import ClubOverview from "../components/ClubOverview.svelte";
+  import ClubTrends from "../components/ClubTrends.svelte";
   import ErrorBox from "../components/ErrorBox.svelte";
 
   // Une seule page pour le club et son effectif : sans `slug`, la saison la plus récente qui a un effectif ; avec, celle de l'adresse.
@@ -135,10 +136,10 @@
   const partial = $derived(!!squad?.rows.length && squad.rows.filter((r: Row) => r.confidence === "inferred").length * 2 > squad.rows.length);
 
   // Mouvements : on compare l'effectif de la saison à celui de la précédente (aucun tableau de transferts requis).
-  // Cinq vues : Aperçu (la fiche du club), Effectif et Mouvements (une saison, arrivées et départs), Entraîneurs et Palmarès. L'onglet est dans l'adresse (`?tab=`) : partageable, et le retour du navigateur le restitue.
+  // Six vues : Aperçu (la fiche du club), Effectif, Mouvements (arrivées et départs) et Stats (les chiffres de l'effectif et la carte des anciens clubs), toutes trois par saison, puis Entraîneurs et Palmarès. L'onglet est dans l'adresse (`?tab=`) : partageable, et le retour du navigateur le restitue.
   // Sans `?tab=` : l'aperçu (la fiche du club d'abord, puis prochain match, classement, buteurs), puis l'effectif, « À propos » (la fiche) en dernier ; un club sans effectif n'a que la fiche.
-  type Tab = "glance" | "overview" | "squad" | "moves" | "coaches" | "honours";
-  const tabs = $derived<Tab[]>([...(d?.ours ? (["glance", "squad", "moves"] as Tab[]) : (["overview"] as Tab[])), ...(coaches.loading || coaches.data?.length ? (["coaches"] as Tab[]) : []), ...(honours.loading || honours.data?.length ? (["honours"] as Tab[]) : [])]);
+  type Tab = "glance" | "overview" | "squad" | "moves" | "stats" | "coaches" | "honours";
+  const tabs = $derived<Tab[]>([...(d?.ours ? (["glance", "squad", "moves", "stats"] as Tab[]) : (["overview"] as Tab[])), ...(coaches.loading || coaches.data?.length ? (["coaches"] as Tab[]) : []), ...(honours.loading || honours.data?.length ? (["honours"] as Tab[]) : [])]);
   const tab = $derived.by<Tab>(() => {
     const want = route.query.get("tab") as Tab | null;
     if (want && tabs.includes(want)) return want;
@@ -150,11 +151,11 @@
     location.hash = `#/${route.lang}/${route.parts.map(encodeURIComponent).join("/")}?${qs}`;
   };
   const nowCoach = $derived(coaches.data?.find((k) => k.to == null) ?? null);          // entraîneur en poste : le mandat sans fin
-  const view = $derived<"squad" | "moves">(tab === "moves" ? "moves" : "squad");          // Effectif (les joueurs) ou Mouvements (arrivées et départs)
+  const seasonTab = $derived(tab === "squad" || tab === "moves" || tab === "stats");       // les onglets qui montrent une saison
   let seasonSheet = $state(false), filterSheet = $state(false);
   const moves = resource(async () => {
     const tt = title, lbl = label, prev = older;
-    if (view !== "moves" || !tt || !lbl || !prev?.players || !squad) return null;
+    if (tab !== "moves" || !tt || !lbl || !prev?.players || !squad) return null;
     const keyOf = `COALESCE(player_qid, 'name:' || player)`;
     const before = await q(`SELECT ${keyOf} AS key, player, nationality, nat_flag, position FROM squad WHERE club = ? AND season = ?`, [tt, prev.season]);
     const nowKeys = new Set(squad.rows.map((r: Row) => r.key));
@@ -211,8 +212,8 @@
 
   // Mode d'affichage : liste (par défaut) ou cartes, mémorisé dans le navigateur du visiteur.
   const MODE_KEY = "openfootballbase.squadView";
-  type Mode = "list" | "cards" | "map";
-  let mode: Mode = $state((() => { try { const m = localStorage.getItem(MODE_KEY); return m === "cards" || m === "map" ? m : "list"; } catch { return "list"; } })());
+  type Mode = "list" | "cards";
+  let mode: Mode = $state((() => { try { const m = localStorage.getItem(MODE_KEY); return m === "cards" ? m : "list"; } catch { return "list"; } })());
   const setMode = (m: Mode) => { mode = m; try { localStorage.setItem(MODE_KEY, m); } catch { /* stockage indisponible */ } };
   const exportCsv = () => downloadCsv(`${seasonSlug(label ?? "")}-${(title ?? key).replace(/[^\w]+/g, "-")}.csv`,
     ["season", "club", "shirt_number", "player", "player_qid", "position", "nationality", "age"],
@@ -309,9 +310,9 @@
   <div class="sticky top-[calc(var(--head)+env(safe-area-inset-top))] z-20 -mx-4 mt-3 border-b border-line/60 bg-bg/95 px-4 py-2 backdrop-blur lg:top-0 lg:mx-0 lg:px-0">
     {#if tabs.length > 1}
       <Segmented label={t("clubViews")} idPrefix="ctab" value={tab} onselect={setTab}
-        items={tabs.map((v) => ({ key: v, label: t(v === "glance" ? "ovTab" : v === "overview" ? "clubOverview" : v === "squad" ? "sqTab" : v === "moves" ? "mvTab" : v === "coaches" ? "coaches" : "honours"), short: v === "overview" ? t("clubOverviewS") : v === "moves" ? t("mvTabS") : v === "coaches" ? t("coachesS") : undefined }))} />
+        items={tabs.map((v) => ({ key: v, label: t(v === "glance" ? "ovTab" : v === "overview" ? "clubOverview" : v === "squad" ? "sqTab" : v === "moves" ? "mvTab" : v === "stats" ? "statsTab" : v === "coaches" ? "coaches" : "honours"), short: v === "overview" ? t("clubOverviewS") : v === "moves" ? t("mvTabS") : v === "coaches" ? t("coachesS") : undefined }))} />
     {/if}
-    {#if (tab === "squad" || tab === "moves") && d.ours && seasonList.length}
+    {#if seasonTab && d.ours && seasonList.length}
       <div class="mt-2 flex flex-wrap items-center gap-1 sm:gap-2">
         <div class="flex shrink-0 items-center gap-1" role="group" aria-label={t("changeSeason")}>
           {#if older}<a class="grid h-10 w-8 place-items-center rounded-xl border border-line bg-surface text-muted no-underline transition hover:bg-surface-2 hover:text-fg sm:size-9" href={to(older.season)} aria-label="{t('prevSeason')} {older.season}">‹</a>
@@ -341,7 +342,7 @@
               </button>
             {/if}
             <ViewToggle label={t("viewMode")} value={mode} onselect={setMode}
-              items={[{ key: "list", label: t("viewList"), icon: "list" }, { key: "cards", label: t("viewCards"), icon: "cards" }, { key: "map", label: t("viewMap"), icon: "map" }]} />
+              items={[{ key: "list", label: t("viewList"), icon: "list" }, { key: "cards", label: t("viewCards"), icon: "cards" }]} />
           </div>
         {/if}
       </div>
@@ -380,7 +381,7 @@
   </Sheet>
 
   <div class="mt-6">
-    {#if tab === "squad" || tab === "moves"}
+    {#if seasonTab}
     <div class="min-w-0">
       {#if !d.ours}
         <p class="card border-info/30 bg-info-soft p-4 text-info">{t("noSquadsHere")}</p>
@@ -401,7 +402,10 @@
 
 
 
-        {#if view === "moves"}
+        {#if tab === "stats"}
+          <ClubTrends club={title ?? ""} {name} qid={d.w?.wikidata_qid ?? null} season={label ?? ""} home={d.ours ? countryOf(d.ours.country_code).flag : null} />
+          <div class="mt-6"><SquadOrigins players={rows} season={label ?? ""} selfQid={d.w?.wikidata_qid ?? null} selfTitle={title ?? ""} /></div>
+        {:else if tab === "moves"}
           {#if !older?.players}
             <p class="card p-4 text-muted">{t("mvNoPrev")}</p>
           {:else if moves.loading && !mv}
@@ -451,8 +455,6 @@
 
         {#if !shown.length}
           <p class="card mt-4 p-4 text-muted">{t("sqNoMatch")}</p>
-        {:else if mode === "map"}
-          <div class="mt-4"><SquadOrigins players={shown} season={label ?? ""} selfQid={d.w?.wikidata_qid ?? null} selfTitle={title ?? ""} /></div>
         {:else if mode === "list"}
           <div class="mt-4">
           <div class="card gap-x-8 p-4 sm:p-5 xl:columns-2">
@@ -511,10 +513,12 @@
 
         {/if}
 
-        <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <button type="button" class="link" onclick={exportCsv}>{t("dlCsv")} ({shown.length})</button>
-          <a class="link" href={RELEASES_URL} target="_blank" rel="noopener">{t("dlAll")}</a>
-        </p>
+        {#if tab !== "stats"}
+          <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <button type="button" class="link" onclick={exportCsv}>{t("dlCsv")} ({shown.length})</button>
+            <a class="link" href={RELEASES_URL} target="_blank" rel="noopener">{t("dlAll")}</a>
+          </p>
+        {/if}
 
         <!-- Sources de cet effectif -->
         {#if squad.sources.length || squad.cs?.source_lang}

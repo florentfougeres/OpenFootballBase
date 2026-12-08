@@ -1,6 +1,6 @@
 <script lang="ts">
   import NotFound from "../components/NotFound.svelte";
-  import { app, href, enc, page, route, t } from "../lib/app.svelte";
+  import { app, href, enc, page, route, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
   import { ageAt, clubName, clubOf, isOngoing, natLabel as libNatLabel, nationalTeam, wikiUrl, loanClub, kitColours, seniorTeam } from "../lib/format";
@@ -46,6 +46,8 @@
       const o = (await q(`SELECT height_cm, birth_place FROM player_openfootball WHERE player_qid = ?`, [p.qid]))[0];
       if (o) profile = { ...(profile ?? {}), birth_place: profile?.birth_place ?? o.birth_place, height_cm: profile?.height_cm ?? o.height_cm };
     }
+    // La page de la sélection (`national_team_alias`), quand elle en a une : les équipes de jeunes n'en ont pas.
+    const page = (rows: Row[], aliases: Map<unknown, unknown>) => rows.map((r): Row => ({ ...r, team_page: aliases.get(r.team_link) ?? null }));
     const national = app.has.national ? await q(`SELECT years_raw, team_name, team_link, caps, goals FROM national
         WHERE COALESCE(player_qid, 'name:' || player) = ? ORDER BY seq`, [key]) : [];
     const ids = p.qid && app.has.player_external_id ? (await q(`SELECT transfermarkt_id, fbref_id FROM player_external_id WHERE player_qid = ?`, [p.qid]))[0] : null;
@@ -58,6 +60,9 @@
         WHERE COALESCE(c.player_qid, 'name:' || c.player) = ? ORDER BY c.seq`, [key]) : [];
     const statNat = app.has.stat_national ? await q(`SELECT seq, team, team_link, year, competition_group, apps, goals FROM stat_national
         WHERE COALESCE(player_qid, 'name:' || player) = ? ORDER BY seq`, [key]) : [];
+    const links = [...new Set([...national, ...statNat].map((r) => r.team_link).filter(Boolean))] as string[];
+    const aliases = new Map(app.has.national_team_alias && links.length
+      ? (await q(`SELECT alias, title FROM national_team_alias WHERE alias IN (${links.map(() => "?").join(",")})`, links)).map((r) => [r.alias, r.title]) : []);
     const statSources = statClub.length && app.has.stat_source ? await q(`SELECT * FROM stat_source WHERE COALESCE(player_qid, 'name:' || player) = ?`, [key]) : [];
     const urls: Record<string, string> = {};
     if (p.qid && app.has.entity_wiki) for (const r of await q(`SELECT lang, title FROM entity_wiki WHERE qid = ?`, [p.qid])) urls[r.lang] = wikiUrl(r.lang, r.title);
@@ -67,7 +72,7 @@
       const c = (await q(`SELECT * FROM coach_profile WHERE coach_qid = ?`, [p.qid]))[0];
       if (c?.photo_url) profile = { ...(profile ?? {}), photo_url: c.photo_url, photo_page: c.photo_page, photo_license: c.photo_license, photo_author: c.photo_author };
     }
-    return { p, birth, profile, career, national, statClub, statNat, statSources, urls, coach, external };
+    return { p, birth, profile, career, national: page(national, aliases), statClub, statNat: page(statNat, aliases), statSources, urls, coach, external };
   });
   const d = $derived(res.data);
   const statRows = $derived((d?.statClub ?? []).map((r: any) => ({ ...r, club: loanClub(String(r.club ?? ""), t("loanTag")) })));

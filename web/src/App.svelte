@@ -28,6 +28,7 @@
   import Follows from "./routes/Follows.svelte";
   import Selection from "./routes/Selection.svelte";
   import Settings from "./routes/Settings.svelte";
+  import Team from "./routes/Team.svelte";
   import Lineup from "./routes/Lineup.svelte";
   import More from "./routes/More.svelte";
 
@@ -104,6 +105,8 @@
         <Follows />
       {:else if head === "selection"}
         <Selection />
+      {:else if head === "team"}
+        <Team title={route.parts[1]} />
       {:else if head === "settings"}
         <Settings />
       {:else if head === "clubs"}
