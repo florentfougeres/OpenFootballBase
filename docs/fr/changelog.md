@@ -11,6 +11,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ### 2026-12-08
 - Les fiches joueur et club ont un bouton « Partager ». L'aperçu du lien partagé montre le nom, la photo ou l'écusson et le club ou le championnat en cours, au lieu de « OpenFootballBase ».
 - Les titres d'onglet n'utilisent plus de tiret long.
+- Fiche joueur : l'en-tête ne prend les couleurs du club que pour un club actuel ; pour un dernier club connu (joueur à la retraite), il est neutre.
 
 ### 2026-12-07
 - Compo sur téléphone : en plein écran, à la manière des applications de match. « Préremplir » pose le onze d'un club, les ronds montrent une photo, des initiales, un numéro, le poste ou rien, des pastilles montrent le club, le pays ou l'âge, et les autres actions sont dans un menu.

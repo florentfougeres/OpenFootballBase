@@ -140,7 +140,8 @@
     if (last && end(last) >= Number(String(d.p.last).slice(0, 4))) return fromCareer(last, t("lastClubKnown"), String(end(last)));
     return fromSquad(t("lastSquadKnown"), String(d.p.last));
   });
-  const kit = $derived(kitColours(home?.club.colors_hex ?? null));
+  // Les couleurs du club seulement s'il est l'actuel : un dernier club connu (daté) ou un joueur devenu entraîneur ont un en-tête neutre.
+  const kit = $derived(kitColours(home && !home.note && !(d?.coach && currentJob(d.coach) && d.p.last !== d.p.latest) ? home.club.colors_hex ?? null : null));
   const followItem = $derived({ kind: "player" as const, id: key, label: d?.p.name ?? "", sub: natLabel, path: `player/${enc(key)}` });
   const shareUrl = $derived(pageLink(/^Q\d+$/.test(key) ? `p/${key}.html` : null, `player/${enc(key)}`));
   // Wikipédia (dans la langue de l'application, sinon en anglais, qui est alors dit), puis Transfermarkt et FBref.
