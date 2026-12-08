@@ -1,4 +1,4 @@
-import { app, isArea, startYear, type Row } from "./app.svelte";
+import { app, isArea, startYear, t, type Row } from "./app.svelte";
 
 export const wikiUrl = (lang: string, title: string) => `https://${lang}.wikipedia.org/wiki/${encodeURI(String(title).replace(/ /g, "_"))}`;
 export const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
@@ -151,4 +151,8 @@ export function seniorTeam(rows: Row[], lat = "lat", lon = "lon"): (r: Row) => R
 }
 
 /** Championnats à classement simple (3 points la victoire, une seule phase) : ailleurs (play-offs, conférences, coupes) un calcul sur les matchs serait faux. */
+/** Suite de la note d'un classement quand des points ont été retirés : « Points retirés : Everton (-8). » */
+export const deductionNote = (removed: Map<string, number> | undefined) =>
+  removed?.size ? ` ${t("resDeducted")} ${[...removed].map(([c, p]) => `${clubName(clubOf(c))} (${p})`).join(", ")}.` : "";
+
 export const SIMPLE_LEAGUES = new Set(["FRA-L1", "ENG-PL", "ITA-SA", "ESP-LL", "DEU-BL", "PRT-PL", "NLD-ED", "TUR-SL"]);

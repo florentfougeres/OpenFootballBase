@@ -1,9 +1,9 @@
 <script lang="ts">
   // Onglet Saison d'un championnat : classement (avec la forme), matchs à venir et récents, buteurs seulement s'ils sont complets.
   import { app, enc, href, t, type Row } from "../lib/app.svelte";
-  import { q } from "../lib/db";
+  import { deductions, q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
-  import { SIMPLE_LEAGUES, clubName, clubOf } from "../lib/format";
+  import { SIMPLE_LEAGUES, clubName, clubOf, deductionNote } from "../lib/format";
   import FormPills from "./FormPills.svelte";
   import Logo from "./Logo.svelte";
 
@@ -32,6 +32,8 @@
       add(m.home_club as string | null, m.home_name as string, m.ft_home as number, m.ft_away as number);
       add(m.away_club as string | null, m.away_name as string, m.ft_away as number, m.ft_home as number);
     }
+    const removed = await deductions(c, s);
+    for (const l of by.values()) l.pts += removed.get(l.key) ?? 0;
     const table = [...by.values()].sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf || x.name.localeCompare(y.name));
     const today = new Date().toISOString().slice(0, 10);
     const next = matches.filter((m) => m.ft_home == null && m.d && String(m.d) >= today).slice(0, SHOWN);
@@ -49,7 +51,7 @@
           FROM match_goal g JOIN match m ON m.match_id = g.match_id WHERE m.competition = ? AND m.season = ? AND g.kind <> 'own_goal'
           GROUP BY COALESCE(g.player_qid, g.player_name) ORDER BY n DESC, name LIMIT 10`, [c, s]);
     }
-    return { table, next, last, scorers };
+    return { removed, table, next, last, scorers };
   });
   $effect(() => { covered = res.loading ? null : (res.data?.table.filter((l) => l.club).length ?? 0); });
 
@@ -119,7 +121,7 @@
           </tbody>
         </table>
       </div>
-      <p class="mt-2 text-xs text-muted">{t("resTableNote")}</p>
+      <p class="mt-2 text-xs text-muted">{t("resTableNote")}{deductionNote(res.data.removed)}</p>
     </section>
     <div class="grid min-w-0 gap-6">
       {#if res.data.next.length}{@render fixtures("lg-next", t("lgNext"), res.data.next)}{/if}

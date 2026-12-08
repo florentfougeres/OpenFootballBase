@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-08
+- Les classements de championnat appliquent désormais les retraits de points (Everton 40 points en 2023/24 et non 48 ; Juventus 62 en 2022/23 et non 72) et les indiquent sous le tableau. Demande une release de données avec la table `points_adjustment`.
 - Une page de championnat ouverte directement porte le nom du championnat dans le titre de l'onglet, et non son code.
 - Pages de championnat : les graphiques en bas de l'onglet Saison passent dans un nouvel onglet **Stats**, en cartes, avec une infobulle au survol, au toucher et au clavier. Nouveaux : buts par match, domicile ou extérieur, moment des buts, répartition des âges. Une saison manquante laisse désormais un trou dans les courbes.
 - Pages de championnat : les âges sont comptés en années révolues (la moyenne était trop haute d'environ six mois), et le titre ne dit plus « depuis 2010 » pour des courbes qui commencent avant.

@@ -2,9 +2,9 @@
   import FormPills from "./FormPills.svelte";
   // Résultats et classement d'une compétition, d'après la table `match` (données ouvertes OpenFootball, CC0).
   import { app, enc, href, t, type Row } from "../lib/app.svelte";
-  import { q } from "../lib/db";
+  import { deductions, q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
-  import { clubName, clubOf, nationalTeam } from "../lib/format";
+  import { clubName, clubOf, deductionNote, nationalTeam } from "../lib/format";
   import Flag from "./Flag.svelte";
   import Icon from "./Icon.svelte";
   import Logo from "./Logo.svelte";
@@ -194,6 +194,9 @@
     .map((g) => `${nice(g.player_name as string)} ${g.minute ?? ""}'${g.kind === "penalty" ? ` (${t("resPenAbbr")})` : g.kind === "own_goal" ? ` (${t("resOgAbbr")})` : ""}`);
 
   type Line = { key: string; club: string | null; name: string; p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number; form: ("w" | "d" | "l")[] };
+  const removed = resource(async () => (season ? deductions(code, season) : new Map<string, number>()));
+  // Appliqués au classement complet seulement : on ne sait pas à quelle journée une sanction est tombée.
+  const applied = $derived(upto >= Math.max(0, ...(matches.data ?? []).filter((m) => m.ft_home != null).map((m) => info.get((m.round as string) ?? "—")?.no ?? 0)) ? removed.data : undefined);
   const tables = $derived.by(() => (group ? [group] : groups).map((g) => {
     const by = new Map<string, Line>();
     for (const m of g.matches) {                                        // dans l'ordre du calendrier : la forme est donc la fin de la liste
@@ -208,6 +211,7 @@
       add(m.home_club, m.home_name, m.ft_home, m.ft_away);
       add(m.away_club, m.away_name, m.ft_away, m.ft_home);
     }
+    for (const l of by.values()) l.pts += (l.club ? applied?.get(l.club) : 0) ?? 0;
     return { title: g.title, lines: [...by.values()].sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf || x.name.localeCompare(y.name)) };
   }).filter((g) => g.lines.length));
 
@@ -452,7 +456,7 @@
                 </div>
               {/each}
             </div>
-            <p class="mt-2 text-xs text-muted">{t("resTableNote")}</p>
+            <p class="mt-2 text-xs text-muted">{t("resTableNote")}{deductionNote(applied)}</p>
           </section>
         {/if}
 

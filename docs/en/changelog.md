@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-08
+- League tables now apply points deductions (Everton 40 points in 2023/24, not 48; Juventus 62 in 2022/23, not 72) and name them under the table. Needs a data release with the `points_adjustment` table.
 - A league page opened directly now has the league's name in the tab title, not its code.
 - League pages: the charts at the bottom of the season tab move to a new **Stats** tab, in cards, with a tooltip on hover, touch and keyboard. New: goals per match, home or away results, when goals are scored, age spread. A missing season now leaves a gap in the curves.
 - League pages: ages are now counted in completed years (the average was about half a year too high), and the title no longer says "since 2010" for curves that start earlier.

@@ -3,7 +3,7 @@
   // buteurs du club et bilan de chaque entraîneur. Tout est calculé ici, rien n'est inventé : sans match enregistré, un bloc disparaît.
   import type { Snippet } from "svelte";
   import { app, enc, href, seasonSlug, t, type Row } from "../lib/app.svelte";
-  import { q } from "../lib/db";
+  import { deductions, q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
   import { clubName, clubOf } from "../lib/format";
   import FormPills from "./FormPills.svelte";
@@ -43,6 +43,8 @@
         by.set(key, l);
       };
       for (const m of ms) { add(m.home_club, m.home_name, m.ft_home as number, m.ft_away as number); add(m.away_club, m.away_name, m.ft_away as number, m.ft_home as number); }
+      const removed = await deductions(code, sea);
+      for (const l of by.values()) l.pts += removed.get(l.key) ?? 0;
       table = [...by.values()].sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf);
     }
     // Buteurs du club, championnat seul (les autres compétitions ne sont pas toutes enregistrées), et seulement si chacun de ses buts y a un buteur :

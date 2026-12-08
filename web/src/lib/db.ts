@@ -58,7 +58,7 @@ export async function loadData(db: duckdb.AsyncDuckDB, manifest: any, base: URL)
                  `CREATE VIEW club_season AS SELECT * FROM read_parquet(${list(clubSeason)}, union_by_name=true)`];
   // Les vues des fichiers lus à plages ne sont créées qu'à leur première requête (voir `q`) : créer une vue lit le pied du fichier, un aller-retour réseau
   // chacune (≈ 5 s au total sur GitHub Pages pour une vingtaine de fichiers que l'accueil n'ouvre pas). `career` reste immédiate : `careerHasClubQid` est lu avant ses requêtes.
-  for (const n of ["club", "competition", "competition_club", "season", "known_gap", "country", "career", "national", "player_profile", "squad_source", "birth", "entity_wiki", "stat_club", "stat_national", "stat_source", "winner", "award", "national_title", "coach", "coach_profile", "coach_career", "match", "match_goal", "match_lineup", "match_card", "match_competition", "player_openfootball", "player_external_id", "tournament_squad", "tournament_edition", "selection_match", "selection_goal", "selection_appearance", "selection_callup", "selection_coach"]) {
+  for (const n of ["club", "competition", "competition_club", "season", "known_gap", "country", "career", "national", "player_profile", "squad_source", "birth", "entity_wiki", "stat_club", "stat_national", "stat_source", "winner", "award", "national_title", "coach", "coach_profile", "coach_career", "match", "match_goal", "match_lineup", "match_card", "match_competition", "player_openfootball", "player_external_id", "tournament_squad", "tournament_edition", "selection_match", "selection_goal", "selection_appearance", "selection_callup", "selection_coach", "points_adjustment"]) {
     app.has[n] = Boolean(files[n]);
     if (!files[n]) continue;
     const create = `CREATE VIEW ${n} AS SELECT * FROM read_parquet('${files[n]}')`;
@@ -98,6 +98,13 @@ export async function q(sql: string, params: unknown[] = []): Promise<Row[]> {
     for (const k in o) if (typeof o[k] === "bigint") o[k] = Number(o[k]);
     return o;
   });
+}
+
+/** Retraits de points d'un championnat et d'une saison, que les scores ne disent pas : {titre de club : points (négatifs)}. */
+export async function deductions(competition: string, season: string): Promise<Map<string, number>> {
+  if (!app.has.points_adjustment) return new Map();
+  const rows = await q(`SELECT club, points FROM points_adjustment WHERE competition = ? AND season = ?`, [competition, season]);
+  return new Map(rows.map((r) => [r.club as string, Number(r.points)]));
 }
 
 export async function loadRefs() {
