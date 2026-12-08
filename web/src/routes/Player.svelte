@@ -82,18 +82,7 @@
 
   // Nationalité : nom du pays dans la langue de l'app quand le drapeau est un code ISO (sinon le texte publié).
   const natLabel = $derived(d?.p.flag ? libNatLabel(d.p.flag, d.p.nat ?? "") : d?.p.nat ?? "");
-  const born = $derived.by(() => {
-    const b = d?.birth;
-    if (!b) return "";
-    const day = new Date(b.birth_date + "T00:00:00");
-    if (b.precision >= 11) {
-      const n = new Date();
-      const age = ageAt(b.birth_date, n.getFullYear(), n.getMonth() + 1, n.getDate());
-      return `${t("born")} ${day.toLocaleDateString(app.lang, { day: "numeric", month: "long", year: "numeric" })}, ${age} ${t("yearsOld")}`;
-    }
-    return `${t("bornIn")} ${day.getFullYear()}`;
-  });
-  // Téléphone : l'âge seul (« 39 ans »), ou l'année quand le jour n'est pas connu ; la date complète reste sur grand écran.
+  // En-tête : l'âge (« 39 ans »), ou l'année de naissance quand le jour n'est pas connu ; la date complète est dans le profil.
   const bornShort = $derived.by(() => {
     const b = d?.birth;
     if (!b) return "";
@@ -102,16 +91,14 @@
     return `${ageAt(b.birth_date, n.getFullYear(), n.getMonth() + 1, n.getDate())} ${t("yearsOld")}`;
   });
   const heightText = $derived(d?.profile?.height_cm ? `${(d.profile.height_cm / 100).toLocaleString(app.lang, { minimumFractionDigits: 2 })} m` : "");
-  // Les faits d'un coup d'œil sous l'en-tête : pays, âge, taille, numéro et poste (ceux de la dernière saison listée, donnés comme actuels seulement s'ils le sont), lieu de naissance.
+  // Les faits d'un coup d'œil sous l'en-tête : naissance, taille, numéro et poste (ceux de la dernière saison listée, donnés comme actuels seulement s'ils le sont), lieu de naissance. Pays et âge sont dans l'en-tête.
   const facts = $derived.by(() => {
     if (!d) return [] as { k: string; label: string; value: string; sub?: string; flag?: string | null; accent?: boolean }[];
     const out: { k: string; label: string; value: string; sub?: string; flag?: string | null; accent?: boolean }[] = [];
-    if (d.p.flag || d.p.nat) out.push({ k: "nat", label: t("country"), value: natLabel, flag: d.p.flag ?? null });
     const b = d.birth;
     if (b) {
       const day = new Date(b.birth_date + "T00:00:00");
-      if (b.precision >= 11) out.push({ k: "age", label: `${t("born")} ${day.toLocaleDateString(app.lang, { day: "numeric", month: "long", year: "numeric" })}`, value: bornShort });
-      else out.push({ k: "age", label: t("factAge"), value: bornShort });
+      out.push({ k: "born", label: t("coachBorn"), value: b.precision >= 11 ? day.toLocaleDateString(app.lang, { day: "numeric", month: "long", year: "numeric" }) : String(day.getFullYear()) });
     }
     if (d.profile?.height_cm) out.push({ k: "h", label: t("heightLabel"), value: heightText });
     const now = d.p.last === d.p.latest;
@@ -264,7 +251,7 @@
           onerror={() => (photoFailed = true)} />
       {/if}
       <div class="min-w-0 flex-1">
-        <h1 class="max-sm:pr-20text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{d.p.name}</h1>
+        <h1 class="max-sm:pr-20 text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{d.p.name}</h1>
         {#if job && retired}
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
             <span class="text-muted">{t("coachRole")}</span>
@@ -278,6 +265,12 @@
             {#if home.to}<a class="inline-flex min-h-8 items-center gap-2 font-semibold no-underline hover:underline" href={home.to}><Logo club={home.club} size={22} />{home.name}</a>
             {:else}<span class="inline-flex min-h-8 items-center gap-2 font-semibold"><Logo club={home.club} size={22} />{home.name}</span>{/if}
             {#if home.when}<span class="tabular-nums text-muted">{t("inYear")} {home.when}</span>{/if}
+          </p>
+        {/if}
+        {#if natLabel || bornShort}
+          <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:text-base">
+            {#if natLabel}<span class="inline-flex items-center gap-2">{#if d.p.flag}<Flag code={d.p.flag} size={18} />{/if}{natLabel}</span>{/if}
+            {#if bornShort}<span class="tabular-nums">{bornShort}</span>{/if}
           </p>
         {/if}
         {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate">{d.profile.full_name}</p>{/if}

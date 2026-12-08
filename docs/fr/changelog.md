@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-08
+- Fiches joueur : la nationalité et l'âge sont désormais dans l'en-tête, sous le club. Le profil donne la date de naissance. Sur téléphone, le nom est de nouveau en grand.
 - Pages de championnat : le titre et le logo suivent la saison affichée (« Ligue 1 Conforama » en 2017/18, « Barclays Premier League » en 2008/09), pour onze championnats. Quand aucun logo de l'époque n'est connu, le suivant connu est affiché. Demande une release de données avec la table `competition_brand`.
 - Nouvelles **pages des sélections** : écusson, classement FIFA (actuel, meilleur, plus bas), informations, dernier effectif connu, matchs et palmarès. Cliquer sur la sélection A d'un joueur ouvre désormais cette page au lieu de Wikipedia. Nécessite une release de données avec les tables `national_team`.
 - Pages de club : nouvel onglet **Statistiques** : âge moyen et part d'étrangers comparés au championnat, nouveaux joueurs, joueurs formés au club, âges, ancienneté, expérience, joueurs les plus fidèles et nationalités passées par le club. La carte des anciens clubs, qui était un affichage de l'effectif, s'y trouve aussi. L'onglet Stats des championnats s'appelle désormais **Statistiques**.
