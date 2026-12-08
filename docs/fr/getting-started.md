@@ -10,7 +10,7 @@ Ouvrez le site : <https://florentfougeres.github.io/OpenFootballBase/>. Cherchez
 
 ## Je veux utiliser les données
 
-Téléchargez la dernière release depuis les [releases du dépôt des données](https://github.com/florentfougeres/OpenFootballBase-Data/releases/latest) (`gh release download --repo florentfougeres/OpenFootballBase-Data --pattern "*-data.tar.gz"`), puis lisez le [dictionnaire de données](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/fr/data-model.md). Attribution : le texte de Wikipedia est sous CC BY-SA 4.0, Wikidata est sous CC0 ([licences](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/fr/faq.md#licences)).
+Téléchargez la dernière release depuis les [releases du dépôt des données](https://github.com/florentfougeres/OpenFootballBase-Data/releases/latest) (`gh release download --repo florentfougeres/OpenFootballBase-Data --pattern "*-data.tar.gz"`), puis lisez le [dictionnaire de données](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/fr/data-model.md). Attribution : le texte de Wikipedia est sous CC BY-SA 4.0, Wikidata est sous CC0 et OpenFootball dans le domaine public ([licences](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/fr/faq.md#licences)).
 
 ## Je veux lancer ou étendre le pipeline
 

@@ -3,7 +3,7 @@
 <h1 align="center">OpenFootballBase</h1>
 
 <p align="center">
-  <strong>The website of OpenFootballBase: an open database of football club squads, season by season, built from Wikipedia and Wikidata.</strong><br>
+  <strong>The website of OpenFootballBase: an open football database, season by season (squads, careers, results, honours, national teams), built from Wikipedia, Wikidata and OpenFootball.</strong><br>
   This repository is the <b>application</b>. The data and the pipeline that builds it live in <a href="https://github.com/florentfougeres/OpenFootballBase-Data">OpenFootballBase-Data</a>.
 </p>
 
@@ -25,7 +25,7 @@
 
 ## What this repository is
 
-A static [Svelte](https://svelte.dev) 5 + Vite + Tailwind site, bilingual (English / French): league dashboards, club pages with squad and movements between seasons, player pages with career timeline, competitions with results and standings, a coverage heat map, a player search with filters and CSV export. [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) reads the Parquet files over HTTP range requests, so there is no backend, no analytics and no cookies. The DuckDB engine is served from the site itself, and a Content-Security-Policy restricts what the page can load.
+A static [Svelte](https://svelte.dev) 5 + Vite + Tailwind site, bilingual (English / French): league dashboards under the name and logo of each season, club pages with squad, movements between seasons and statistics, a club map, player and coach pages with career timeline, competitions with results and standings, national team pages, a line-up builder, follows kept in the browser, a coverage heat map, a player search with filters and CSV export. [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) reads the Parquet files over HTTP range requests, so there is no backend, no analytics and no cookies. The DuckDB engine comes from the jsDelivr CDN and is checked against a hash computed at build time, and a Content-Security-Policy restricts what the page can load.
 
 The site shows **the data of the latest release of [OpenFootballBase-Data](https://github.com/florentfougeres/OpenFootballBase-Data)**: the data is not stored here.
 
@@ -66,10 +66,10 @@ The documentation is available in English and French ([index](docs/en/README.md)
 
 ## Sources, licences and limits
 
-- **Sources of the data**: [Wikipedia](https://www.wikipedia.org) (text under CC BY-SA 4.0; each squad cites its page and revision), [Wikidata](https://www.wikidata.org) (CC0) and the open [OpenFootball](https://github.com/openfootball) data (CC0, match results).
-- **Code**: [MIT](LICENSE). **Data**: derived from Wikipedia, so shared under **CC BY-SA 4.0** with attribution to Wikipedia contributors.
-- **Club logos** are Wikimedia images, often not free, displayed for illustration only; they are not part of the data licence.
-- **Limits**: squads are as good as the Wikipedia pages they come from; gaps are reported, never filled with guesses. See the [FAQ](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/en/faq.md).
+- **Sources of the data**: [Wikipedia](https://www.wikipedia.org) in several languages (CC BY-SA 4.0; squads read from a page cite it and its revision), [Wikidata](https://www.wikidata.org) (CC0) and the open [OpenFootball](https://github.com/openfootball) data (public domain: match results and scorers, some heights and birthplaces).
+- **Code**: [MIT](LICENSE). **Data**: derived in large part from Wikipedia, so shared under **CC BY-SA 4.0** with attribution to Wikipedia contributors.
+- **Logos and photos** are Wikimedia images, and logos are often not free: they are displayed for illustration only and are not part of the data licence. Flags come from flag-icons (MIT), map backgrounds from CARTO, based on OpenStreetMap.
+- **Limits**: the data is as good as the pages it comes from, and the scripts can read them wrong. Squads that no page gives are sometimes rebuilt and marked `inferred`. See the [FAQ](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/en/faq.md).
 
 ## Contributing
 

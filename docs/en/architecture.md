@@ -34,7 +34,7 @@ OpenFootballBase-Data                                          OpenFootballBase 
 - **No backend.** The site queries the Parquet files in the browser; no analytics, no cookies.
 - **The data is not in this repository.** `web/public/data` is a local download (`npm run data`), ignored by git.
 - **The site reads the schema that the release publishes** (`manifest.json`: tables, files, `schema_version`). A new table or column is a minor data release; the site must be able to ignore what it does not know.
-- **Security by construction**: the DuckDB engine is served by the site with its SHA-384 checked, and a Content-Security-Policy restricts what the page can load ([website.md](website.md)).
+- **Security by construction**: the DuckDB engine comes from jsDelivr and its SHA-384 is checked, and a Content-Security-Policy restricts what the page can load ([website.md](website.md)).
 
 ## Repository layout
 

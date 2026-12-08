@@ -3,7 +3,7 @@
 <h1 align="center">OpenFootballBase</h1>
 
 <p align="center">
-  <strong>Le site d'OpenFootballBase : une base ouverte des effectifs de clubs de football, saison par saison, construite à partir de Wikipedia et de Wikidata.</strong><br>
+  <strong>Le site d'OpenFootballBase : une base ouverte de football, saison par saison (effectifs, carrières, résultats, palmarès, sélections), construite à partir de Wikipedia, de Wikidata et d'OpenFootball.</strong><br>
   Ce dépôt est l'<b>application</b>. Les données et le pipeline qui les construit sont dans <a href="https://github.com/florentfougeres/OpenFootballBase-Data">OpenFootballBase-Data</a>.
 </p>
 
@@ -25,7 +25,7 @@
 
 ## Ce qu'est ce dépôt
 
-Un site statique [Svelte](https://svelte.dev) 5 + Vite + Tailwind, bilingue (français / anglais) : tableaux de bord de championnats, pages de clubs avec effectif et mouvements entre saisons, pages de joueurs avec frise de carrière, compétitions avec résultats et classements, une carte de couverture, une recherche de joueurs avec filtres et export CSV. [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) lit les fichiers Parquet par requêtes HTTP à plages : pas de serveur, pas de mesure d'audience, pas de cookies. Le moteur DuckDB est servi par le site lui-même, et une Content-Security-Policy limite ce que la page peut charger.
+Un site statique [Svelte](https://svelte.dev) 5 + Vite + Tailwind, bilingue (français / anglais) : tableaux de bord de championnats sous le nom et le logo de chaque saison, pages de clubs avec effectif, mouvements entre saisons et statistiques, une carte des clubs, pages de joueurs et d'entraîneurs avec frise de carrière, compétitions avec résultats et classements, pages des sélections, un créateur de composition, des suivis gardés dans le navigateur, une carte de couverture, une recherche de joueurs avec filtres et export CSV. [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) lit les fichiers Parquet par requêtes HTTP à plages : pas de serveur, pas de mesure d'audience, pas de cookies. Le moteur DuckDB vient du CDN jsDelivr et il est contrôlé par une empreinte calculée au build, et une Content-Security-Policy limite ce que la page peut charger.
 
 Le site affiche **les données de la dernière release d'[OpenFootballBase-Data](https://github.com/florentfougeres/OpenFootballBase-Data)** : les données ne sont pas stockées ici.
 
@@ -66,10 +66,10 @@ La documentation est disponible en français et en anglais ([index](docs/fr/READ
 
 ## Sources, licences et limites
 
-- **Sources des données** : [Wikipedia](https://www.wikipedia.org) (texte sous CC BY-SA 4.0 ; chaque effectif cite sa page et sa révision), [Wikidata](https://www.wikidata.org) (CC0) et les données ouvertes d'[OpenFootball](https://github.com/openfootball) (CC0, résultats de matchs).
-- **Code** : [MIT](LICENSE). **Données** : dérivées de Wikipedia, donc partagées sous **CC BY-SA 4.0** avec attribution aux contributeurs de Wikipedia.
-- **Les logos de clubs** sont des images Wikimedia, souvent non libres, affichées à titre d'illustration ; ils ne font pas partie de la licence des données.
-- **Limites** : les effectifs valent ce que valent les pages Wikipedia dont ils viennent ; les trous sont signalés, jamais comblés par des suppositions. Voir la [FAQ](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/fr/faq.md).
+- **Sources des données** : [Wikipedia](https://www.wikipedia.org) en plusieurs langues (CC BY-SA 4.0 ; les effectifs lus sur une page la citent, avec sa révision), [Wikidata](https://www.wikidata.org) (CC0) et les données ouvertes d'[OpenFootball](https://github.com/openfootball) (domaine public : résultats et buteurs des matchs, certaines tailles et lieux de naissance).
+- **Code** : [MIT](LICENSE). **Données** : dérivées en grande partie de Wikipedia, donc partagées sous **CC BY-SA 4.0** avec attribution aux contributeurs de Wikipedia.
+- **Les logos et les photos** sont des images Wikimedia, les logos étant souvent non libres : ils sont affichés à titre d'illustration et ne font pas partie de la licence des données. Les drapeaux viennent de flag-icons (MIT), les fonds de carte de CARTO d'après OpenStreetMap.
+- **Limites** : les données valent ce que valent les pages dont elles viennent, et les scripts peuvent les lire de travers. Les effectifs qu'aucune page ne donne sont parfois reconstitués et marqués `inferred`. Voir la [FAQ](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/fr/faq.md).
 
 ## Contribuer
 

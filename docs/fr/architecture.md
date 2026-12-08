@@ -34,7 +34,7 @@ OpenFootballBase-Data                                          OpenFootballBase 
 - **Pas de serveur.** Le site interroge les fichiers Parquet dans le navigateur ; pas de mesure d'audience, pas de cookies.
 - **Les données ne sont pas dans ce dépôt.** `web/public/data` est un téléchargement local (`npm run data`), ignoré par git.
 - **Le site lit le schéma que la release publie** (`manifest.json` : tables, fichiers, `schema_version`). Une nouvelle table ou colonne est une release mineure des données ; le site doit pouvoir ignorer ce qu'il ne connaît pas.
-- **Sécurité par construction** : le moteur DuckDB est servi par le site avec son empreinte SHA-384 vérifiée, et une Content-Security-Policy limite ce que la page peut charger ([website.md](website.md)).
+- **Sécurité par construction** : le moteur DuckDB vient de jsDelivr et son empreinte SHA-384 est vérifiée, et une Content-Security-Policy limite ce que la page peut charger ([website.md](website.md)).
 
 ## Organisation du dépôt
 

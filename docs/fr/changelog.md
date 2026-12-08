@@ -10,6 +10,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 
 ### 2026-12-08
 - Page À propos : elle indique que les scripts de données et l'interface sont développés avec Claude Code (et le skill Impeccable), que cela peut être source d'erreurs, et renvoie aux dépôts.
+- Page À propos et documentation remises à jour : toutes les sources (Wikipedia en plusieurs langues, Wikidata, OpenFootball), ce que couvrent les données depuis 2000, les effectifs déduits, les images et les cartes ; plus aucune saison n'est présentée comme figée.
 - Fiches joueur : la nationalité et l'âge sont désormais dans l'en-tête, sous le club. Le profil donne la date de naissance. Sur téléphone, le nom est de nouveau en grand.
 - Pages de championnat : le titre et le logo suivent la saison affichée (« Ligue 1 Conforama » en 2017/18, « Barclays Premier League » en 2008/09), pour onze championnats. Quand aucun logo de l'époque n'est connu, le suivant connu est affiché. Demande une release de données avec la table `competition_brand`.
 - Nouvelles **pages des sélections** : écusson, classement FIFA (actuel, meilleur, plus bas), informations, dernier effectif connu, matchs et palmarès. Cliquer sur la sélection A d'un joueur ouvre désormais cette page au lieu de Wikipedia. Nécessite une release de données avec les tables `national_team`.
