@@ -252,6 +252,7 @@
       {/if}
       <div class="min-w-0 flex-1">
         <h1 class="max-sm:pr-20 text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{d.p.name}</h1>
+        {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate max-sm:pr-20">{d.profile.full_name}</p>{/if}
         {#if job && retired}
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
             <span class="text-muted">{t("coachRole")}</span>
@@ -273,7 +274,6 @@
             {#if bornShort}<span class="tabular-nums">{bornShort}</span>{/if}
           </p>
         {/if}
-        {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate">{d.profile.full_name}</p>{/if}
       </div>
       <div class="flex flex-col items-end gap-1 self-start max-sm:hidden">
         <div class="flex items-center gap-2"><ShareButton title={d.p.name} url={shareUrl} /><FollowButton item={followItem} /><WikiButton urls={d.urls} kind="wikiPlayer" /></div>
