@@ -7,7 +7,7 @@
   import { clubName, clubOf } from "../lib/format";
   import Logo from "./Logo.svelte";
 
-  let { qid, statClub }: { qid: string | null; statClub: Row[] } = $props();
+  let { qid, statClub, latest }: { qid: string | null; statClub: Row[]; latest: string } = $props();
 
   const KEY: Record<string, string> = { League: "gLeague", "National cup": "gNationalCup", "League cup": "gLeagueCup", Continental: "gContinental", Europe: "gContinental", Other: "gOther" };
   const season = $derived.by(() => {
@@ -17,7 +17,7 @@
     if (!Number.isFinite(last)) return null;
     const rows = statClub.filter((r) => year(r) === last);
     const sum = (k: string) => rows.reduce((n, r) => n + (r[k] ?? 0), 0);
-    return { label: String(rows[0].season), apps: sum("apps"), goals: sum("goals"), assists: rows.some((r) => r.assists != null) ? sum("assists") : null,
+    return { current: last >= parseInt(latest, 10), label: String(rows[0].season), apps: sum("apps"), goals: sum("goals"), assists: rows.some((r) => r.assists != null) ? sum("assists") : null,
       clubs: [...new Set(rows.map((r) => r.club as string))], rows: rows.filter((r) => r.apps || r.goals || r.assists) };
   });
 
@@ -46,7 +46,7 @@
 
 {#if season}
   <section class="{card} mt-4 sm:mt-6" aria-labelledby="pn-season">
-    <h2 id="pn-season" class="mb-3 text-lg font-bold">{t("pnSeason")} <span class="text-sm font-semibold tabular-nums text-muted">{season.label}{season.clubs.length ? `, ${season.clubs.join(", ")}` : ""}</span></h2>
+    <h2 id="pn-season" class="mb-3 text-lg font-bold">{t(season.current ? "pnSeason" : "pnLastSeason")} <span class="text-sm font-semibold tabular-nums text-muted">{season.label}{season.clubs.length ? `, ${season.clubs.join(", ")}` : ""}</span></h2>
     <ul class="grid gap-2 text-center {season.assists == null ? 'grid-cols-2' : 'grid-cols-3'}">
       <li class="rounded-xl bg-accent-soft px-2 py-2"><strong class="block text-2xl font-extrabold tabular-nums text-accent">{season.apps}</strong><span class="text-xs text-muted">{t("colApps")}</span></li>
       <li class="rounded-xl bg-accent-soft px-2 py-2"><strong class="block text-2xl font-extrabold tabular-nums text-accent">{season.goals}</strong><span class="text-xs text-muted">{t("colGoals")}</span></li>

@@ -307,7 +307,7 @@
         </dl>
       {/if}
       <!-- Grand écran : la saison et les derniers matchs côte à côte. -->
-      <div class="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6"><PlayerNow qid={d.p.qid ?? null} statClub={statRows} /></div>
+      <div class="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6"><PlayerNow qid={d.p.qid ?? null} statClub={statRows} latest={String(d.p.latest)} /></div>
       {#if links.length}
         <ul class="mt-4 flex gap-2 sm:hidden" aria-label={t("externalIds")}>
           {#each links as [label, url] (label)}
