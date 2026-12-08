@@ -3,22 +3,20 @@
   import { app, enc, href, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
-  import { clubName, clubOf } from "../lib/format";
+  import { SIMPLE_LEAGUES, clubName, clubOf } from "../lib/format";
   import FormPills from "./FormPills.svelte";
   import Logo from "./Logo.svelte";
 
   // `covered` : nombre de clubs liés présents au classement ; la page n'ajoute sa liste de clubs que s'il en manque.
   let { code, season, covered = $bindable(null) }: { code: string; season: string; covered?: number | null } = $props();
 
-  // Championnats à classement simple (3 points la victoire, une seule phase) : ailleurs (play-offs, conférences, coupes) un classement calculé serait faux.
-  const SIMPLE = new Set(["FRA-L1", "ENG-PL", "ITA-SA", "ESP-LL", "DEU-BL", "PRT-PL", "NLD-ED", "TUR-SL"]);
   const SHOWN = 6;
 
   type Line = { key: string; club: string | null; name: string; p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number; form: ("w" | "d" | "l")[] };
 
   const res = resource(async () => {
     const c = code, s = season;
-    if (!SIMPLE.has(c) || !app.has.match) return null;
+    if (!SIMPLE_LEAGUES.has(c) || !app.has.match) return null;
     const matches = await q(`SELECT match_id, CAST(match_date AS VARCHAR) AS d, kickoff, home_club, away_club, home_name, away_name, ft_home, ft_away
                              FROM match WHERE competition = ? AND season = ? ORDER BY match_date NULLS LAST, kickoff, home_name`, [c, s]);
     const by = new Map<string, Line>();

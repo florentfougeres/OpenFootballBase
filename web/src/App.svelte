@@ -39,6 +39,7 @@
   // Un titre par page (WCAG 2.4.2) : « Arsenal FC 2026/27 | OpenFootballBase ». Un joueur pose son nom (`page.name`) quand ses données sont lues.
   const pageName = $derived.by(() => {
     const [h, a, b] = route.parts;
+    void app.ready;                 // les noms viennent des données : recalculés quand elles arrivent (sinon l'onglet garde « FRA-L1 »)
     switch (h) {
       case "explore": return t("explore");
       case "follows": return t("follows");

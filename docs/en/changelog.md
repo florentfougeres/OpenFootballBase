@@ -9,6 +9,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-08
+- A league page opened directly now has the league's name in the tab title, not its code.
+- League pages: the charts at the bottom of the season tab move to a new **Stats** tab, in cards, with a tooltip on hover, touch and keyboard. New: goals per match, home or away results, when goals are scored, age spread. A missing season now leaves a gap in the curves.
+- League pages: ages are now counted in completed years (the average was about half a year too high), and the title no longer says "since 2010" for curves that start earlier.
 - Player and club pages have a "Share" button. The preview of the shared link shows the name, the photo or crest and the current club or league, instead of "OpenFootballBase".
 - Browser tab titles no longer use a long dash.
 - Player pages: the header takes the club's colours only for a current club; for a last known club (retired player) it is neutral.

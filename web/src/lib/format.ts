@@ -149,3 +149,6 @@ export function seniorTeam(rows: Row[], lat = "lat", lon = "lon"): (r: Row) => R
     return seniors.find((s) => s.club_name === base && (r[lat] == null || (Math.abs(Number(s[lat]) - Number(r[lat])) < 0.5 && Math.abs(Number(s[lon]) - Number(r[lon])) < 0.7))) ?? r;
   };
 }
+
+/** Championnats à classement simple (3 points la victoire, une seule phase) : ailleurs (play-offs, conférences, coupes) un calcul sur les matchs serait faux. */
+export const SIMPLE_LEAGUES = new Set(["FRA-L1", "ENG-PL", "ITA-SA", "ESP-LL", "DEU-BL", "PRT-PL", "NLD-ED", "TUR-SL"]);

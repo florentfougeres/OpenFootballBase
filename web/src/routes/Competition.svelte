@@ -25,7 +25,7 @@
   const VIEW_KEY = "openfootballbase.honoursView";
   let honoursView = $state<"cards" | "list">((() => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "cards"; } catch { return "cards"; } })());
   const setHonoursView = (v: "cards" | "list") => { honoursView = v; try { localStorage.setItem(VIEW_KEY, v); } catch { /* stockage indisponible */ } };
-  let chosen = $state<"season" | "honours" | "results" | null>(null);       // l'onglet que la personne a choisi ; sans choix, on arrive sur le premier onglet disponible (la saison)
+  let chosen = $state<"season" | "honours" | "results" | "stats" | null>(null);       // l'onglet que la personne a choisi ; sans choix, on arrive sur le premier onglet disponible (la saison)
   const hasMatches = resource(async () => (app.has.match ? ((await q(`SELECT count(*) AS n FROM match WHERE competition = ?`, [code]))[0]?.n as number) > 0 : false));
   const current = $derived(code);                                    // changer de saison ne change pas de compétition : l'onglet choisi reste
   $effect(() => { current; chosen = null; });
@@ -57,11 +57,12 @@
     return rows.map((r): Row => ({ ...r, c: r.club ? clubOf(r.club) : null, key: (r.club as string | null) ?? (r.winner_name as string) }));
   });
   // Vues disponibles d'après ce que la compétition a : effectifs par saison, résultats, palmarès. Une coupe sans effectifs arrive directement sur ses résultats.
-  const TAB_KEY: Record<string, string> = { season: "seasonTab", results: "resTab", honours: "honours" };
+  const TAB_KEY: Record<string, string> = { season: "seasonTab", results: "resTab", stats: "statsTab", honours: "honours" };
   const continental = $derived(isArea(comp?.country_code));          // pas de classement unique : les résultats d'abord, les clubs engagés ensuite
-  const views = $derived.by((): ("season" | "results" | "honours")[] => {
+  const views = $derived.by((): ("season" | "results" | "stats" | "honours")[] => {
     const season = hasSeasons ? ["season" as const] : [], results = hasMatches.data ? ["results" as const] : [];
-    return [...(continental ? [...results, ...season] : [...season, ...results]), ...(winners.data?.length ? ["honours" as const] : [])];
+    const stats = hasSeasons && !continental ? ["stats" as const] : [];
+    return [...(continental ? [...results, ...season] : [...season, ...results]), ...stats, ...(winners.data?.length ? ["honours" as const] : [])];
   });
   const tabLabel = (v: string) => t(v === "season" && continental ? "compClubs" : TAB_KEY[v]);
   // Une saison donnée dans l'adresse (lien depuis une fiche club) vaut aussi pour les résultats.
@@ -92,7 +93,7 @@
     {#snippet fallback()}<Flag code={country.flag} label={country.name} size={36} />{/snippet}
     {#snippet sub()}{#if !isArea(comp.country_code)}<Flag code={country.flag} label={country.name} size={16} />{/if}{#if isArea(comp.country_code)}<span>{country.name}</span>{:else}<a class="link" href={href("country", comp.country_code)}>{country.name}</a>{/if}<span class="-ml-2">{#if !isArea(comp.country_code)}, {comp.level >= 5 ? t("cupKind") : `${t("divisionN")} ${comp.level}`}{/if}</span>{/snippet}
     {#snippet actions()}
-      {#if view === "season" && seasons.data && label}<SeasonStepper seasons={seasons.data} value={label} onselect={(s) => (location.hash = href("competition", code, seasonSlug(s)))} />
+      {#if (view === "season" || view === "stats") && seasons.data && label}<SeasonStepper seasons={seasons.data} value={label} onselect={(s) => (location.hash = href("competition", code, seasonSlug(s)))} />
       {:else if view === "results" && resSeasons.length}<SeasonStepper seasons={resSeasons} value={resPicked ?? resSeasons[0]} onselect={(s) => (resPicked = s)} />{/if}
       <FollowButton item={{ kind: "comp", id: code, label: compName(code), sub: country.name, path: `competition/${enc(code)}` }} compact />
     {/snippet}
@@ -137,8 +138,9 @@
     {:else if clubs.loading && !clubs.data}
       <Spinner />
     {/if}
-    {#if clubs.data && !continental}<LeagueTrends {code} season={label} />{/if}
     {/if}
+
+    {#if view === "stats" && label}{#key code}<LeagueTrends {code} season={label} />{/key}{/if}
 
     {#if view === "results"}<Results {code} stepper={false} bind:picked={resPicked} bind:seasonList={resSeasons} />{/if}
 

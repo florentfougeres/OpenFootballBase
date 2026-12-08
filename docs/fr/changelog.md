@@ -9,6 +9,9 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-08
+- Une page de championnat ouverte directement porte le nom du championnat dans le titre de l'onglet, et non son code.
+- Pages de championnat : les graphiques en bas de l'onglet Saison passent dans un nouvel onglet **Stats**, en cartes, avec une infobulle au survol, au toucher et au clavier. Nouveaux : buts par match, domicile ou extérieur, moment des buts, répartition des âges. Une saison manquante laisse désormais un trou dans les courbes.
+- Pages de championnat : les âges sont comptés en années révolues (la moyenne était trop haute d'environ six mois), et le titre ne dit plus « depuis 2010 » pour des courbes qui commencent avant.
 - Les fiches joueur et club ont un bouton « Partager ». L'aperçu du lien partagé montre le nom, la photo ou l'écusson et le club ou le championnat en cours, au lieu de « OpenFootballBase ».
 - Les titres d'onglet n'utilisent plus de tiret long.
 - Fiche joueur : l'en-tête ne prend les couleurs du club que pour un club actuel ; pour un dernier club connu (joueur à la retraite), il est neutre.
