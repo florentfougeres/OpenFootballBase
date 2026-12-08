@@ -9,7 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-08
-- Player and club pages have a "Share" button. The preview of the shared link shows the name, the photo or crest and the current club or city, instead of "OpenFootballBase".
+- Player and club pages have a "Share" button. The preview of the shared link shows the name, the photo or crest and the current club or league, instead of "OpenFootballBase".
 - Browser tab titles no longer use a long dash.
 
 ### 2026-12-07

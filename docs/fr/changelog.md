@@ -9,7 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-08
-- Les fiches joueur et club ont un bouton « Partager ». L'aperçu du lien partagé montre le nom, la photo ou l'écusson et le club en cours ou la ville, au lieu de « OpenFootballBase ».
+- Les fiches joueur et club ont un bouton « Partager ». L'aperçu du lien partagé montre le nom, la photo ou l'écusson et le club ou le championnat en cours, au lieu de « OpenFootballBase ».
 - Les titres d'onglet n'utilisent plus de tiret long.
 
 ### 2026-12-07

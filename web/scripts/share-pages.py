@@ -1,7 +1,7 @@
 """Pages de partage : une petite page par joueur (`p/<QID>.html`) et par club (`c/<QID>.html`), écrites dans le site construit.
 
 Le site route par « # », que les robots d'aperçu ne reçoivent pas : sans ces pages, tout lien partagé s'intitule « OpenFootballBase ».
-Chacune porte le nom, l'image et une ligne (club en cours, ou ville), puis ouvre la fiche. La langue n'est pas imposée : le site prend celle du lecteur.
+Chacune porte le nom, l'image et une ligne (le club en cours d'un joueur, le championnat d'un club), puis ouvre la fiche. La langue n'est pas imposée : le site prend celle du lecteur.
 
 Usage : python3 scripts/share-pages.py <données Parquet> <site construit>
 """
@@ -30,7 +30,7 @@ def js_enc(s: str) -> str:
 
 def main(data: Path, site: Path) -> None:
     con = duckdb.connect()
-    for table in ("squad", "club", "player_profile"):
+    for table in ("squad", "club", "competition", "player_profile"):
         con.read_parquet(str(data / table / "*.parquet")).create_view(table)
 
     # Un joueur a une fiche dès qu'il figure dans un effectif. Le club n'est écrit que pour la saison en cours (un prêt passe après le club d'accueil).
@@ -46,9 +46,15 @@ def main(data: Path, site: Path) -> None:
         FROM p LEFT JOIN c ON c.wikipedia_title = p.club LEFT JOIN f ON f.player_qid = p.qid""").fetchall()
 
     # Clubs : ceux qui ont un effectif ou un écusson (la même règle que le bouton Partager de la fiche club).
+    # La ligne est le championnat de la saison en cours (la ville des fiches est parfois un centre d'entraînement ou un siège).
     clubs = con.execute("""
-        SELECT wikidata_qid, COALESCE(any_value(name_en), any_value(wikipedia_title)), any_value(city), any_value(logo_url), any_value(wikipedia_title)
-        FROM club WHERE regexp_full_match(wikidata_qid, 'Q[0-9]+') AND wikipedia_title IS NOT NULL AND (has_squads OR logo_url IS NOT NULL)
+        WITH l AS (
+            SELECT s.club, any_value(k.name_en) AS league FROM squad s JOIN competition k ON k.code = s.competition
+            WHERE s.season = (SELECT max(season) FROM squad) GROUP BY 1 HAVING count(DISTINCT s.competition) = 1
+        )
+        SELECT wikidata_qid, COALESCE(any_value(name_en), any_value(wikipedia_title)), any_value(l.league), any_value(logo_url), any_value(wikipedia_title)
+        FROM club LEFT JOIN l ON l.club = club.wikipedia_title
+        WHERE regexp_full_match(wikidata_qid, 'Q[0-9]+') AND wikipedia_title IS NOT NULL AND (has_squads OR logo_url IS NOT NULL)
         GROUP BY 1""").fetchall()
 
     for folder, rows in (("p", players), ("c", clubs)):
