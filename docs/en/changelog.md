@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-09
+- Line-up: hidden easter egg (three quick clicks on the centre circle of the pitch) that puts the players on the pitch as their real cards, the same as on the player page, with tier, rating, flag, club badge and stats and with the first and last name larger; the share link keeps the mode (`d=cards`) and the PNG image exports the cards. Three clicks again to go back.
 - League page, Season tab: two sub-tabs, **Clubs** (a table of the season's clubs with squad size, average age, foreign players, and estimated average and total value (sortable, with league totals)) then **Standings** (as before).
 - Competitions: a third selector, **Individual awards**, groups the men's football awards (Ballon d'Or, FIFA The Best, Golden Shoe, Golden Boy, Yashin Trophy, Champions League awards, FIFPRO and UEFA teams of the year...). Each award has its own page: winners, then edition by edition. The Ballon d'Or tile at the top of the page is gone.
 - Player page: no more photo of the previous page when moving from one player to another.

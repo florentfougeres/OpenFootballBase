@@ -7,6 +7,7 @@
   import { shareLink } from "../lib/share";
   import { DISPLAYS, FORMATION_NAMES, FORMATIONS, PATTERNS, TAGS, decodeLineup, defaultStyle, emptyLineup, encodeLineup, roleLabel, type Display, type Line, type Lineup, type Style, type Tag, canvasPhotos } from "../lib/lineup";
   import { ageAt, clubName, clubOf } from "../lib/format";
+  import PlayerCard from "./PlayerCard.svelte";
   import PosPill from "./PosPill.svelte";
   import Segmented from "./Segmented.svelte";
   import Sheet from "./Sheet.svelte";
@@ -111,13 +112,36 @@
   // Photos : celles des fiches Wikipedia (`player_profile`), cherchées une fois pour les joueurs placés quand on choisit l'affichage « photo ».
   let photos = $state<Record<string, string>>({});
   $effect(() => {
-    if (lineup.display !== "photo" || !app.has.player_profile) return;
+    if ((lineup.display !== "photo" && lineup.display !== "cards") || !app.has.player_profile) return;
     const todo = lineup.players.filter((k): k is string => !!k && /^Q\d+$/.test(k) && !(k in photos));
     if (!todo.length) return;
     q(`SELECT player_qid, photo_url FROM player_profile WHERE player_qid IN (${todo.map(() => "?").join(",")})`, todo)
       .then((r) => { const next = { ...photos }; for (const k of todo) next[k] = ""; for (const x of r) if (x.photo_url) next[x.player_qid as string] = x.photo_url as string; photos = next; })
       .catch(() => {});
   });
+  // Notes des cartes (mode caché « cartes ») : niveau et note de `player_rating`, cherchés une fois pour les joueurs placés.
+  let ratings = $state<Record<string, Row | null>>({});
+  $effect(() => {
+    if (lineup.display !== "cards" || !app.has.player_rating) return;
+    const todo = lineup.players.filter((k): k is string => !!k && !(k in ratings));
+    if (!todo.length) return;
+    q(`SELECT COALESCE(player_qid, 'name:' || player) AS key, tier, rating, position, apps, goals, assists, caps, titles, awards_pts FROM player_rating WHERE COALESCE(player_qid, 'name:' || player) IN (${todo.map(() => "?").join(",")})`, todo)
+      .then((r) => { const next = { ...ratings }; for (const k of todo) next[k] = null; for (const x of r) next[x.key as string] = x; ratings = next; })
+      .catch(() => {});
+  });
+  /** Œuf de Pâques : trois clics rapprochés sur le rond central du terrain posent les joueurs en cartes (et les retirent). */
+  let taps = 0, tapTimer: ReturnType<typeof setTimeout> | undefined, beforeCards: Display = "number";
+  function centreTap() {
+    if (!app.has.player_rating) return;
+    clearTimeout(tapTimer); tapTimer = setTimeout(() => (taps = 0), 700);
+    if (++taps < 3) return;
+    taps = 0;
+    const on = lineup.display !== "cards";
+    if (on) beforeCards = lineup.display;
+    setDisplay(on ? "cards" : beforeCards);
+    notify(t(on ? "lineupCardsOn" : "lineupCardsOff"));
+  }
+  const isCards = $derived(lineup.display === "cards");
   /** Texte du rond selon l'affichage choisi. */
   const badge = (i: number, r: Row) =>
     lineup.display === "number" ? String(r.shirt_number ?? initials(String(r.player)))
@@ -125,11 +149,19 @@
     : lineup.display === "position" ? roleLabel(slots[i].role, app.lang)
     : lineup.display === "none" ? ""
     : initials(String(r.player));
-  const photoOf = (i: number) => (lineup.display === "photo" && lineup.players[i] ? photos[lineup.players[i]!] || "" : "");
+  const photoOf = (i: number) => ((lineup.display === "photo" || lineup.display === "cards") && lineup.players[i] ? photos[lineup.players[i]!] || "" : "");
   const PALETTE = ["#ffffff", "#111827", "#b91c1c", "#ea580c", "#eab308", "#15803d", "#1d4ed8", "#7c3aed"];
   const JERSEY = "M-0.36 -0.9 L-0.98 -0.5 L-0.78 0 L-0.52 -0.18 L-0.52 0.92 L0.52 0.92 L0.52 -0.18 L0.78 0 L0.98 -0.5 L0.36 -0.9 Q0 -0.62 -0.36 -0.9 Z";
   const ms = $derived((lineup.style.size / 100) * (desktop ? 1 : 1.3)), ls = $derived(lineup.style.label / 100), ns = $derived((lineup.style.name / 100) * (desktop ? 1 : 1.35));
-  const isJersey = $derived(lineup.style.marker === "jersey" && lineup.display !== "photo");          // avec les photos, le marqueur reste un rond
+  // Taille des cartes : la plus grande qui ne se chevauche dans aucune formation (deux cartes se touchent si leurs écarts sont plus petits que leur largeur et leur hauteur, à 10 % près), au plus 14 unités ; le curseur de taille du style la modifie.
+  const CARD_RATIO = 470 / 300;
+  const fitW = $derived.by(() => {
+    const ps = slots.map(at); let w = 14;
+    for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++) w = Math.min(w, Math.max(Math.abs(ps[a].x - ps[b].x), Math.abs(ps[a].y - ps[b].y) / CARD_RATIO));
+    return Math.max(7, w * 1.1);          // le bas d'une carte est en pointe : un léger recouvrement reste net
+  });
+  const CW = $derived(fitW * (lineup.style.size / 100)), CH = $derived(fitW * (lineup.style.size / 100) * CARD_RATIO);          // une carte : largeur et hauteur en unités du terrain
+  const isJersey = $derived(lineup.style.marker === "jersey" && lineup.display !== "photo" && lineup.display !== "cards");          // avec les photos, le marqueur reste un rond
   /** Encre lisible sur une couleur de fond. */
   const ink = (hex: string) => { const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? "#111827" : "#ffffff"; };
   const R = 2.8, Z = 1.3;          // Z : zoom des photos, calées sur le haut (le visage est le plus souvent en haut de l'image)
@@ -205,7 +237,7 @@
   const now = new Date();
   const tagOf = (i: number): { image?: string; text?: string } | null => {
     const r = lineup.players[i] ? byKey.get(lineup.players[i]!) : null;
-    if (!r || lineup.tag === "none") return null;
+    if (!r || lineup.tag === "none" || lineup.display === "cards") return null;
     if (lineup.tag === "age") return r.birth ? { text: String(ageAt(String(r.birth), now.getFullYear(), now.getMonth() + 1, now.getDate())) } : null;
     const image = lineup.tag === "nat" ? (r.nat_flag ? flagSrc(String(r.nat_flag)) : null) : r.club ? (clubOf(String(r.club)).logo_url as string | null) : logo;
     return image ? { image } : null;
@@ -312,6 +344,58 @@
     } catch (e: any) { if (e?.name === "AbortError") return; }
     const a = document.createElement("a"); a.href = shot.url; a.download = shot.file.name; a.click();          // navigateur sans partage de fichier : téléchargement
   }
+  /** Police des cartes (Barlow Condensed) en base64 : une image SVG ne charge aucune police externe. */
+  let fontCss: string | null = null;
+  async function cardFonts(): Promise<string> {
+    if (fontCss !== null) return fontCss;
+    const out: string[] = [];
+    for (const sheet of [...document.styleSheets]) {
+      let rules: CSSRuleList; try { rules = sheet.cssRules; } catch { continue; }
+      for (const r of [...rules]) {
+        if (!(r instanceof CSSFontFaceRule) || !r.style.getPropertyValue("font-family").includes("Barlow Condensed")) continue;
+        const m = r.style.getPropertyValue("src").match(/url\(["']?([^"')]+\.woff2)["']?\)/); if (!m) continue;
+        try {
+          const bytes = new Uint8Array(await (await fetch(new URL(m[1], sheet.href ?? location.href))).arrayBuffer());
+          let bin = ""; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+          const range = r.style.getPropertyValue("unicode-range");
+          out.push(`@font-face{font-family:'Barlow Condensed';font-weight:${r.style.getPropertyValue("font-weight")};${range ? `unicode-range:${range};` : ""}src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2')}`);
+        } catch { /* police absente : la carte prend la police de repli */ }
+      }
+    }
+    return (fontCss = out.join(""));
+  }
+  const dataUrl = async (src: string): Promise<string | null> => {
+    try {
+      const blob = await (await fetch(src)).blob();
+      return await new Promise<string>((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = () => ko(new Error("read")); fr.readAsDataURL(blob); });
+    } catch { return null; }
+  };
+  /** Mode cartes : chaque vraie carte (HTML) devient une image — copie du DOM avec ses styles calculés, polices et images en base64 dans un SVG — dessinée sur le canvas à sa place. */
+  async function drawCards(ctx: CanvasRenderingContext2D, scale: number) {
+    if (!pitchBox) return;
+    const css = await cardFonts();
+    const copyable = await canvasPhotos([...pitchBox.querySelectorAll<HTMLImageElement>("[data-card] img.photo")].map((x) => x.src));
+    for (const holder of pitchBox.querySelectorAll<HTMLElement>("[data-card]")) {
+      const stage = holder.querySelector<HTMLElement>(".stage"), p = at(slots[Number(holder.dataset.card)]);
+      if (!stage) continue;
+      try {
+        const clone = stage.cloneNode(true) as HTMLElement;
+        const from = [stage, ...stage.querySelectorAll<Element>("*")], to = [clone, ...clone.querySelectorAll<Element>("*")];
+        from.forEach((o, n) => { const cs = getComputedStyle(o); let txt = ""; for (const prop of cs) txt += `${prop}:${cs.getPropertyValue(prop)};`; to[n].setAttribute("style", txt); });
+        to.forEach((n) => { if (n.classList.contains("surname") || n.classList.contains("first")) (n as HTMLElement).style.cssText += "text-overflow:clip;overflow:visible;"; });          // la mesure du texte diffère à peine d'un rendu à l'autre : pas de « … » sur l'image
+        await Promise.all(to.filter((n): n is HTMLImageElement => n instanceof HTMLImageElement).map(async (im) => {
+          const d = await dataUrl(copyable.get(im.src) ?? im.src);
+          if (d) im.setAttribute("src", d); else im.remove();
+        }));
+        clone.style.cssText += "width:300px;height:470px;zoom:1;filter:none;transform:none;";
+        const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="470"><style>${css}</style><foreignObject width="300" height="470">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`;
+        // Adresse `data:` et non `blob:` : avec un `foreignObject`, une adresse blob rend le canvas « taché » et l'export impossible.
+        const img = new Image();
+        await new Promise<void>((ok, ko) => { img.onload = () => ok(); img.onerror = () => ko(new Error("card")); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`; });
+        ctx.drawImage(img, (p.x - CW / 2) * scale, (p.y - CH / 2) * scale, CW * scale, CH * scale);
+      } catch { /* une carte qui ne se dessine pas manque sur l'image, les autres restent */ }
+    }
+  }
   const closeShot = () => { if (shot) URL.revokeObjectURL(shot.url); shot = null; };
   /** Image PNG : le terrain est un SVG aux couleurs fixes, dessiné tel quel sur un canvas (aucune bibliothèque). */
   async function exportPng() {
@@ -369,6 +453,7 @@
           ctx.drawImage(im, g.x * scale - (im.naturalWidth * f) / 2, g.y * scale - (im.naturalHeight * f) / 2, im.naturalWidth * f, im.naturalHeight * f);
         } catch { /* sans écusson ni drapeau */ }
       }));
+      if (isCards) await drawCards(ctx, scale);
       // Filigrane : le logo du site et « Fait avec OpenFootballBase », centrés dans le bandeau.
       {
         const label = t("lineupBuiltWith"), fy = (H + FOOT / 2) * scale;
@@ -602,6 +687,8 @@
         {#if lineup.opts.formation}<text transform="translate({W - 3} {lineup.subtitle.trim() ? 11.2 : 8.2}) scale(0.1)" font-size="21" fill="#fff">{lineup.formation}</text>{/if}
       </g>
       <text bind:this={probe} data-ui aria-hidden="true" x="0" y="0" font-size="100" font-weight={desktop ? 800 : 500} visibility="hidden"> </text>
+      <!-- œuf de Pâques : trois clics sur le rond central -->
+      <circle data-ui cx={W / 2} cy={H / 2} r="8.5" fill="transparent" role="presentation" onclick={centreTap} />
       {#each slots as s, i (i)}
         {@const p = at(s)}
         {@const r = lineup.players[i] ? byKey.get(lineup.players[i]!) : null}
@@ -609,8 +696,11 @@
           onclick={() => (open = i)} onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open = i; } }}>
           <!-- zone de tap de 44 px minimum (≈ 6,4 unités de rayon sur un terrain de téléphone), visible au clavier par son contour -->
           <circle data-ui class="lu-hit" cx={p.x} cy={p.y} r="6.4" fill="#000" fill-opacity="0" stroke="transparent" />
-          {#if open === i}<circle data-ui cx={p.x} cy={p.y} r={(isJersey ? R * 1.15 : R) * ms + 1.2} fill="#ffd54a" fill-opacity="0.18" stroke="#ffd54a" stroke-width="0.7" />{/if}
-          {#if r}
+          {#if open === i && isCards}<rect data-ui x={p.x - CW / 2 - 0.9} y={p.y - CH / 2 - 0.9} width={CW + 1.8} height={CH + 1.8} rx="1.6" fill="#ffd54a" fill-opacity="0.18" stroke="#ffd54a" stroke-width="0.7" />{/if}
+          {#if open === i && !isCards}<circle data-ui cx={p.x} cy={p.y} r={(isJersey ? R * 1.15 : R) * ms + 1.2} fill="#ffd54a" fill-opacity="0.18" stroke="#ffd54a" stroke-width="0.7" />{/if}
+          {#if r && isCards}
+            <!-- la carte est posée par-dessus (voir plus bas) : le terrain ne garde que la zone de tap -->
+          {:else if r}
             {@const txt = badge(i, r)}
             {@const gk = s.line === "GK"}
             {@const col = gk ? lineup.style.gk : lineup.style.color}
@@ -666,6 +756,24 @@
         </g>
       {/each}
     </svg>
+
+    <!-- Mode cartes : les vraies cartes de joueur (PlayerCard), posées à la place des ronds ; les clics passent au terrain dessous -->
+    {#if isCards}
+      <div class="pointer-events-none absolute inset-0">
+        {#each slots as s, i (i)}
+          {@const k = lineup.players[i]}
+          {@const r = k ? byKey.get(k) : null}
+          {#if r && k && ratings[k]}
+            {@const p = at(s)}
+            <div class="absolute" style:left="{(p.x / W) * 100}%" style:top="{(p.y / H) * 100}%" style:width="0" style:height="0" data-card={i}>
+              <div style:position="absolute" style:left="{-(CW / W) * pitchPx / 2}px" style:top="{-(CH / H) * pitchPx / 2}px" style:width="{(CW / W) * pitchPx}px" style:height="{(CH / H) * pitchPx}px">
+                <PlayerCard bare big scale={(CW / W) * pitchPx / 300} pkey={k} name={String(r.player)} flag={(r.nat_flag as string | null) ?? null} photo={photos[k] || null} club={r.club ? clubOf(String(r.club)) : null} data={ratings[k]} />
+              </div>
+            </div>
+          {/if}
+        {/each}
+      </div>
+    {/if}
 
     <!-- Terrain vide : dire quoi faire, et offrir le raccourci -->
     {#if filled === 0 && open === null}

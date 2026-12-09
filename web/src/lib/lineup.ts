@@ -262,8 +262,8 @@ const FR: Record<string, string> = { GK: "G", RB: "DD", CB: "DC", LB: "DG", CM: 
 export const roleLabel = (role: string, lang: string) => (lang === "fr" ? FR[role] ?? role : role);
 
 /** Ce que montre le rond d'un joueur : ses initiales, son numéro de maillot, un numéro choisi à la main, le poste, ou sa photo (les initiales à défaut). */
-export type Display = "initials" | "number" | "free" | "position" | "photo" | "none";
-export const DISPLAYS: Display[] = ["initials", "number", "free", "position", "photo", "none"];
+export type Display = "initials" | "number" | "free" | "position" | "photo" | "none" | "cards";
+export const DISPLAYS: Display[] = ["initials", "number", "free", "position", "photo", "none"];          // « cards » (les joueurs en cartes) n'est pas proposé : œuf de Pâques, trois clics sur le rond central
 
 /** Marqueur d'un joueur : un rond ou un maillot (couleur, motif et seconde couleur ; le gardien a la sienne), et les tailles (en %) du marqueur, du numéro et du nom. */
 export type Marker = "circle" | "jersey";
@@ -312,7 +312,7 @@ export function decodeLineup(qs: URLSearchParams): Lineup | null {
   const raw = (qs.get("p") ?? "").split(","), nums = (qs.get("n") ?? "").split(",");
   const d = qs.get("d") as Display, o = qs.get("o");
   return {
-    formation: f, display: DISPLAYS.includes(d) ? d : "number", title: (qs.get("t") ?? "").slice(0, 40), subtitle: (qs.get("u") ?? "").slice(0, 60),
+    formation: f, display: DISPLAYS.includes(d) || d === "cards" ? d : "number", title: (qs.get("t") ?? "").slice(0, 40), subtitle: (qs.get("u") ?? "").slice(0, 60),
     style: decodeStyle(qs.get("st")),
     tag: TAGS.find((x) => x === qs.get("g")) ?? (o?.includes("n") ? "nat" : "none"),          // « n » : anciens liens avec les nationalités
     opts: o === null ? defaultOptions() : Object.fromEntries(FLAGS.map(([k, c]) => [k, o.includes(c)])) as unknown as Options,

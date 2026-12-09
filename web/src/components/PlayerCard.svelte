@@ -7,9 +7,10 @@
 
   // Carte de joueur façon jeu vidéo : niveau (bleu, bronze, argent, or, platine) et note calculés par la commande `ratings` des données.
   // Cachée : on y arrive en cliquant trois fois sur le nom du joueur, ou par `?tab=card`.
+  // `big` : prénom et nom plus gros (cartes de la composition, vues de loin), à la taille qui tient dans la carte.
   // `data` : la ligne de `player_rating` déjà lue (effectif en cartes) ; sans elle la carte la lit. `bare` : sans note ni bouton de retour. `scale` : réduction.
-  let { pkey, name, flag = null, photo = null, club = null, onclose = () => {}, data = undefined, bare = false, scale = 1 }: {
-    pkey: string; name: string; flag?: string | null; photo?: string | null; club?: Row | null; onclose?: () => void; data?: Row | null; bare?: boolean; scale?: number;
+  let { pkey, name, flag = null, photo = null, club = null, onclose = () => {}, data = undefined, bare = false, scale = 1, big = false }: {
+    pkey: string; name: string; flag?: string | null; photo?: string | null; club?: Row | null; onclose?: () => void; data?: Row | null; bare?: boolean; scale?: number; big?: boolean;
   } = $props();
 
   const res = resource(async () => {
@@ -40,6 +41,8 @@
   const parts = $derived(name.trim().split(/\s+/));
   const surname = $derived(parts.length > 1 ? parts.slice(1).join(" ") : parts[0]);
   const first = $derived(parts.length > 1 ? parts[0] : "");
+  const surnamePx = $derived(big ? Math.max(27, Math.min(46, 200 / (0.66 * Math.max(1, surname.length)))) : null);
+  const firstPx = $derived(big ? Math.max(10, Math.min(17, 200 / (0.95 * Math.max(1, first.length)))) : null);
   // Sans photo : un buste générique, parmi quatre, toujours le même pour un joueur donné (calculé sur sa clé).
   const avatar = $derived([...pkey].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 4);
 
@@ -89,9 +92,9 @@
             {#if club}<span class="club"><Logo {club} size={46} /></span>{/if}
           </div>
 
-          <div class="lower">
-            {#if first}<p class="first">{first}</p>{/if}
-            <p class="surname">{surname}</p>
+          <div class="lower" class:big>
+            {#if first}<p class="first" style:font-size={firstPx ? `${firstPx}px` : null}>{first}</p>{/if}
+            <p class="surname" style:font-size={surnamePx ? `${surnamePx}px` : null}>{surname}</p>
             <span class="hair" style:--l={skin.line}></span>
             <dl class="stats">
               {#each cells as [k, v] (k)}<div><dd>{v}</dd><dt>{k}</dt></div>{/each}
@@ -137,6 +140,8 @@
   .club { margin-top: 2px; }
 
   .lower { position: absolute; left: 44px; right: 44px; top: 292px; display: flex; flex-direction: column; align-items: center; }
+  .lower.big { top: 270px; }
+  .big .hair { margin: 6px 0 12px; }
   .first { margin: 0; font-size: 0.64rem; font-weight: 600; letter-spacing: 0.32em; margin-right: -0.32em; text-transform: uppercase; opacity: 0.72; }
   .surname { margin: 2px 0 0; max-width: 100%; text-align: center; font: 700 1.7rem/1.1 'Barlow Condensed', Impact, 'Arial Narrow Bold', sans-serif; text-transform: uppercase; letter-spacing: 0.14em; margin-right: -0.14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hair { display: block; width: 100%; height: 1px; margin: 10px 0 20px; background: linear-gradient(90deg, transparent, var(--l), transparent); opacity: 0.8; }
