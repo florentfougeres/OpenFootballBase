@@ -15,6 +15,8 @@
     import Badge from "../components/Badge.svelte";
   import LeagueTrends from "../components/LeagueTrends.svelte";
   import LeagueSummary from "../components/LeagueSummary.svelte";
+  import LeagueClubs from "../components/LeagueClubs.svelte";
+  import Segmented from "../components/Segmented.svelte";
 
   let { code, slug }: { code: string; slug?: string } = $props();
   import Results from "../components/Results.svelte";
@@ -29,6 +31,8 @@
   const hasMatches = resource(async () => (app.has.match ? ((await q(`SELECT count(*) AS n FROM match WHERE competition = ?`, [code]))[0]?.n as number) > 0 : false));
   const current = $derived(code);                                    // changer de saison ne change pas de compétition : l'onglet choisi reste
   $effect(() => { current; chosen = null; });
+  let sub = $state<"standings" | "clubs">("clubs");              // sous-onglet de la saison : classement et résultats, ou clubs en chiffres
+  $effect(() => { code; sub = "clubs"; });
   const comp = $derived(app.comps.get(code));
   const country = $derived(countryOf(comp?.country_code));
 
@@ -121,6 +125,10 @@
     <Spinner />
   {:else}
     {#if seasons.data && label && view === "season"}
+    <Segmented class="mt-5" label={t("lgView")} idPrefix="lg" value={sub} onselect={(v) => (sub = v as typeof sub)} items={[{ key: "clubs", label: t("compClubs") }, { key: "standings", label: t("lgStandings") }]} />
+    {#if sub === "clubs"}
+      {#if clubs.data}<LeagueClubs {code} season={label} clubs={clubs.data} home={isArea(comp.country_code) ? null : country.flag} />{:else}<Spinner />{/if}
+    {:else}
     {#if winnersOfSeason.length}
       <p class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-accent-soft px-4 py-3">
         <span class="flex items-center gap-1.5 text-sm font-semibold text-accent"><Trophy size={18} />{t("honoursWinner")} {label}</span>
@@ -147,6 +155,7 @@
       </ul>
     {:else if clubs.loading && !clubs.data}
       <Spinner />
+    {/if}
     {/if}
     {/if}
 

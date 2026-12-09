@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-09
+- Page d'un championnat, onglet Saison : deux sous-onglets, **Clubs** (un tableau des clubs de la saison avec effectif, âge moyen, joueurs étrangers, valeur moyenne et valeur totale estimées (triable, avec les totaux du championnat)) puis **Classement** (comme avant).
 - Compétitions : un troisième sélecteur **Trophées individuels** regroupe les distinctions du football masculin (Ballon d'Or, FIFA The Best, Soulier d'or, Golden Boy, Trophée Yachine, prix de la Ligue des champions, équipes types FIFPRO et UEFA…). Chaque prix a sa page : lauréats, puis édition par édition. La tuile Ballon d'Or du haut de la page disparaît.
 - Fiche joueur : plus de photo de la fiche précédente quand on passe d'un joueur à un autre.
 - Valeur : tableau détaillé de l'effectif avec pays dans la langue du site et âge à la saison ; les valeurs ont été recalibrées (signal de notoriété, plafond à 200 M€, valeur d'effectif moins sous-estimée).
