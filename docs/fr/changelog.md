@@ -9,6 +9,8 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-09
+- Compétitions : la vue choisie (Clubs, Équipes nationales, Trophées individuels) est gardée dans l'adresse ; en revenant d'une page de prix on retrouve l'onglet Trophées individuels.
+- Carte de joueur : sur téléphone la carte s'incline en 3D sous le doigt (le défilement vertical reste libre), comme l'effet du pointeur sur ordinateur ; un joueur sans club actuel montre l'écusson de son dernier club connu, ou un écusson aux initiales.
 - Composition : œuf de Pâques caché (trois clics rapprochés sur le rond central du terrain) qui pose les joueurs en vraies cartes, les mêmes que sur la fiche joueur, avec niveau, note, drapeau, écusson et statistiques, et le prénom et le nom plus gros ; le lien de partage garde le mode (`d=cards`) et l'image PNG exporte les cartes. Trois clics de nouveau pour revenir.
 - Page d'un championnat, onglet Saison : deux sous-onglets, **Clubs** (un tableau des clubs de la saison avec effectif, âge moyen, joueurs étrangers, valeur moyenne et valeur totale estimées (triable, avec les totaux du championnat)) puis **Classement** (comme avant).
 - Compétitions : un troisième sélecteur **Trophées individuels** regroupe les distinctions du football masculin (Ballon d'Or, FIFA The Best, Soulier d'or, Golden Boy, Trophée Yachine, prix de la Ligue des champions, équipes types FIFPRO et UEFA…). Chaque prix a sa page : lauréats, puis édition par édition. La tuile Ballon d'Or du haut de la page disparaît.

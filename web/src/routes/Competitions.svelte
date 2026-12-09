@@ -17,6 +17,11 @@
   // Deux vues : les compétitions de CLUBS (par confédération, puis le monde) et celles des ÉQUIPES NATIONALES.
   let view = $state<"clubs" | "national" | "awards">(route.parts[1] === "national" ? "national" : route.parts[1] === "awards" ? "awards" : "clubs");
   import { AWARDS, AWARD_GROUPS, awardName } from "../lib/awards";
+  // La vue est dans l'adresse : en revenant d'une distinction individuelle on retrouve l'onglet « Distinctions », pas « Clubs ».
+  const pick = (v: string) => {
+    view = v as typeof view;
+    history.replaceState(null, "", `#/${route.lang}/competitions${v === "clubs" ? "" : "/" + v}`);
+  };
 
   const latest = resource(async () => Object.fromEntries((await q(`SELECT cs.competition, cs.season, count(*) AS clubs FROM club_season cs
       JOIN (SELECT competition, max(season) AS season FROM club_season GROUP BY competition) m
@@ -93,7 +98,7 @@
 <h1 class="text-4xl font-extrabold leading-none tracking-tight sm:text-5xl">{t("allComps")}</h1>
 <p class="mt-2 max-w-2xl text-muted">{t("allCompsLead")}</p>
 <!-- Sur téléphone les filtres tiennent sur deux lignes : le sélecteur pleine largeur, puis les confédérations sur UNE ligne qui défile (elles retournent à la ligne dès « md »). -->
-<Segmented class="mt-4 sm:mt-6" label={t("compKinds")} idPrefix="ck" value={view} onselect={(v) => (view = v as typeof view)}
+<Segmented class="mt-4 sm:mt-6" label={t("compKinds")} idPrefix="ck" value={view} onselect={pick}
   items={[{ key: "clubs", label: t("compClubs") }, { key: "national", label: t("compNational") }, ...(app.has.award ? [{ key: "awards", label: t("compAwards") }] : [])]} />
 
 {#if view === "awards"}

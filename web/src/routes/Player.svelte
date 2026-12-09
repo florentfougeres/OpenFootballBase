@@ -138,12 +138,13 @@
     return fromSquad(t("lastSquadKnown"), String(d.p.last));
   });
   const tripleCard = tripleTap(() => setTab("card"));
-  // Club de la carte : le club actuel ou le dernier connu ; sans logo dans cette ligne, le logo du dernier club des statistiques (un joueur qui ne joue plus n'a souvent que celui-là).
+  // Club de la carte : le club actuel ou le dernier connu ; à défaut (joueur retiré sans effectif), le dernier club des statistiques puis de la carrière.
+  // Sans logo, le composant Logo dessine un écusson aux couleurs et initiales du club.
   const cardClub = $derived.by(() => {
     const c: Row | null = (home?.club as Row | undefined) ?? null;
-    if (c?.logo_url || c?.logo_commons_url) return c;
-    const last = [...(d?.statClub ?? [])].reverse().find((r: any) => r.club_logo);
-    return last ? { logo_url: last.club_logo, colors_hex: last.club_colors, club_name: last.club } : c;
+    if (c) return c;
+    const row = [...(d?.statClub ?? [])].reverse().find((r: any) => r.club) ?? [...(d?.career ?? [])].reverse().find((r: any) => r.club_name);
+    return row ? { logo_url: row.club_logo, colors_hex: row.club_colors, club_name: row.club ?? row.club_name } : null;
   });
   // Les couleurs du club seulement s'il est l'actuel : un dernier club connu (daté) ou un joueur devenu entraîneur ont un en-tête neutre.
   const kit = $derived(kitColours(home && !home.note && !(d?.coach && currentJob(d.coach) && d.p.last !== d.p.latest) ? home.club.colors_hex ?? null : null));

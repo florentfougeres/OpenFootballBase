@@ -46,13 +46,14 @@
   // Sans photo : un buste générique, parmi quatre, toujours le même pour un joueur donné (calculé sur sa clé).
   const avatar = $derived([...pkey].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 4);
 
-  // Reflet et légère inclinaison qui suivent le pointeur (souris seulement : rien sur écran tactile, rien si le mouvement est réduit).
+  // Reflet et légère inclinaison qui suivent le pointeur : la souris au survol, le doigt posé sur la carte (le défilement vertical reste libre). Rien si le mouvement est réduit.
   let tilt = $state({ x: 0, y: 0, on: false });
   const move = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     tilt = { x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5, on: true };
   };
+  const rest = () => (tilt = { x: 0, y: 0, on: false });
 </script>
 
 <div class={bare ? "flex flex-col items-center" : "mx-auto mt-4 flex max-w-sm flex-col items-center gap-4 sm:mt-6"} style:zoom={scale === 1 ? null : scale}>
@@ -61,7 +62,7 @@
   {:else if !c}
     <p class="text-sm text-muted">{t("cardNone")}</p>
   {:else}
-    <div class="stage" onpointermove={move} onpointerleave={() => (tilt = { x: 0, y: 0, on: false })} role="presentation">
+    <div class="stage" onpointerdown={move} onpointermove={move} onpointerup={rest} onpointercancel={rest} onpointerleave={rest} role="presentation">
       <div class="pcard" style:transform="rotateY({tilt.x * 12}deg) rotateX({-tilt.y * 12}deg)" style:--hi={skin.hi} style:--lo={skin.lo}
         style:--sx="{(tilt.x + 0.5) * 100}%" style:--sy="{(tilt.y + 0.5) * 100}%"
         role="img" aria-label={`${name} : ${c.rating}, ${t("cardTier_" + c.tier)}`}>
@@ -114,7 +115,7 @@
 </div>
 
 <style>
-  .stage { perspective: 900px; }
+  .stage { perspective: 900px; touch-action: pan-y; }
   .pcard { position: relative; width: 300px; height: 470px; transition: transform 0.12s ease-out; transform-style: preserve-3d; filter: drop-shadow(0 16px 24px rgb(0 0 0 / 0.28)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   /* Silhouette d'écusson : sommet en pointe arrondie, épaules en courbe, bas qui se resserre en pointe. */
   .face, .edge { position: absolute; inset: 0; }
