@@ -110,7 +110,12 @@
     if (now && d.p.num) out.push({ k: "num", label: t("factNumber"), value: String(d.p.num) });
     if (d.p.pos) out.push({ k: "pos", label: t("position"), value: t("pos1_" + d.p.pos) });
     if (d.profile?.birth_place) out.push({ k: "bp", label: t("birthPlace"), value: birthPlace(d.profile.birth_place) });
-    if (totals) { out.unshift({ k: "goals", label: t("sumGoals"), value: String(totals.goals), accent: true }); out.unshift({ k: "apps", label: t("sumApps"), value: String(totals.apps), accent: true }); }
+    // Carrière = clubs + sélection A ; le détail dessous explique l'écart avec l'onglet Statistiques, qui ne compte que les clubs.
+    if (totals) {
+      const split = (c: number, n: number) => (totals.hasNat ? `${c} ${t("sumClubs").toLowerCase()} + ${n} ${t("sumNat").toLowerCase()}` : undefined);
+      out.unshift({ k: "goals", label: t("sumGoals"), value: String(totals.goals), sub: split(totals.clubGoals, totals.natGoals), accent: true });
+      out.unshift({ k: "apps", label: t("sumApps"), value: String(totals.apps), sub: split(totals.clubApps, totals.natApps), accent: true });
+    }
     return out;
   });
   /** « Casablanca, Morocco » : la source est en anglais, le pays final est écrit dans la langue de l'application. */

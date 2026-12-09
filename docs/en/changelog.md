@@ -9,6 +9,8 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-09
+- Player page: the career totals (matches, goals) now show their split under the figure ("1001 clubs + 208 national team"), which explains the gap with the Statistics tab, where the club views count clubs only.
+- Player page, Statistics tab: the "By club" view is now one table. Stints and their seasons share the same columns (matches, goals, then one column per competition), so numbers line up and read down a column; the colour only names the column. The competition summary became four tiles with large figures. On a phone the competition columns show goals only.
 - Competitions: the selected view (Clubs, National teams, Individual awards) is kept in the address, so going back from an award page returns to the Individual awards tab.
 - Player card: on a phone the card tilts in 3D under the finger (vertical scrolling stays free), like the pointer effect on a computer; a player with no current club shows the last known club's badge, or a shield with its initials.
 - Line-up: hidden easter egg (three quick clicks on the centre circle of the pitch) that puts the players on the pitch as their real cards, the same as on the player page, with tier, rating, flag, club badge and stats and with the first and last name larger; the share link keeps the mode (`d=cards`) and the PNG image exports the cards. Three clicks again to go back.

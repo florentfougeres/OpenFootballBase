@@ -21,6 +21,7 @@
   };
   const KEY: Record<string, string> = { League: "gLeague", "National cup": "gNationalCup", "League cup": "gLeagueCup", Continental: "gContinental", Other: "gOther", Competitive: "gCompetitive", Friendly: "gFriendly", Total: "gTotal" };
   const label = (g: string) => t(KEY[g] ?? "gOther");
+  const gshort = (g: string) => t((KEY[g] ?? "gOther") + "S");
 
   type Cell = { apps: number | null; goals: number | null };
   const none = (): Cell => ({ apps: null, goals: null });
@@ -163,7 +164,7 @@
   {:else}<span class="font-semibold">{s.club}</span>{/if}
 {/snippet}
 
-<section class="card mt-6 overflow-hidden">
+<section class="card mt-6 overflow-hidden" style:--n={used.length}>
   <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-5 pt-4">
     <h2 class="text-lg font-bold">{t("statsTitle")}</h2>
     <!-- Mobile : une seule ligne de boutons égaux sur toute la largeur, libellés courts ; dès sm : une barre segmentée compacte, libellés complets. -->
@@ -189,10 +190,14 @@
         <div class="flex h-2.5 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={byComp.map((c) => `${label(c.g)} ${c.goals ?? 0}`).join(", ")}>
           {#each byComp as c (c.g)}{#if c.goals}<span style:width="{(100 * c.goals) / Math.max(1, grand.goals ?? 1)}%" style:background={COLOR[c.g]}></span>{/if}{/each}
         </div>
-        <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        <!-- Une tuile par compétition : le filet de couleur identifie, les chiffres se lisent d'un coup d'œil. -->
+        <ul class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
           {#each byComp as c (c.g)}
-            <li class="flex items-center gap-1.5"><span class="size-2 rounded-full" style:background={COLOR[c.g]} aria-hidden="true"></span>{label(c.g)}
-              <span class="tabular-nums text-muted">{num(c.goals) || "–"} {t("goalsLc")}, {num(c.apps) || "–"} {t("matchesLc")}</span></li>
+            <li class="border-t-2 pt-1.5" style:border-color={COLOR[c.g]}>
+              <div class="truncate text-xs text-muted">{label(c.g)}</div>
+              <div class="mt-0.5 flex items-baseline gap-1.5 tabular-nums"><strong class="text-xl leading-none">{num(c.goals) || "–"}</strong><span class="text-xs text-muted">{t("goalsLc")}</span></div>
+              <div class="text-xs tabular-nums text-muted">{num(c.apps) || "–"} {t("matchesLc")}</div>
+            </li>
           {/each}
         </ul>
       </div>
@@ -204,55 +209,63 @@
       <span>{stints.length} {t("statsStints")}</span>
       <button type="button" class="link" onclick={toggleAll}>{allOpen ? t("statsCollapse") : t("statsExpand")}</button>
     </div>
-    <ul class="mt-1 divide-y divide-line border-t border-line">
-      {#each stints as s (s.key)}
-        <li>
-          <details bind:open={open[s.key]} class="group">
-            <summary class="grid cursor-pointer list-none grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-surface-2 [&::-webkit-details-marker]:hidden sm:grid-cols-[auto_1fr_8rem_auto]">
-              <Logo club={{ logo_url: s.logo, colors_hex: s.colors, club_name: s.club }} size={36} />
-              <div class="min-w-0">
-                <div class="truncate font-semibold">{s.club}</div>
-                <div class="text-xs tabular-nums text-muted">{span(s)}, {s.seasons.length} {s.seasons.length > 1 ? t("statsSeasons") : t("statsSeason1")}</div>
-              </div>
-              <div class="hidden sm:block" aria-hidden="true">
-                <div class="flex h-1.5 overflow-hidden rounded-full bg-surface-2" style:width="{(100 * (s.total.goals ?? 0)) / maxStintGoals}%">
-                  {#each used as g}{#if s.by[g]?.goals}<span style:width="{(100 * (s.by[g]?.goals ?? 0)) / Math.max(1, s.total.goals ?? 1)}%" style:background={COLOR[g]}></span>{/if}{/each}
-                </div>
-              </div>
-              <div class="flex items-center gap-3 text-right">
-                <span class="tabular-nums"><strong class="text-lg text-accent">{num(s.total.goals) || "–"}</strong> <span class="text-xs text-muted">{t("goalsLc")}</span></span>
-                <span class="hidden text-sm tabular-nums text-muted sm:inline">{num(s.total.apps) || "–"} {t("matchesLc")}</span>
-                <span class="text-muted transition group-open:rotate-90" aria-hidden="true">›</span>
-              </div>
-            </summary>
-            <!-- Une ligne par saison : saison et division à gauche, matchs et buts à droite ; la répartition par compétition en étiquettes, seulement quand il y en a plusieurs. -->
-            <ul class="divide-y divide-line/40 bg-surface-2/40 px-5 pb-1">
-              {#each s.seasons as x (x.key)}
-                {@const parts = used.filter((g) => (x.by[g]?.apps ?? 0) > 0 || (x.by[g]?.goals ?? 0) > 0)}
-                <li class="py-2.5">
-                  <div class="grid grid-cols-[4.75rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-3">
-                    <span class="font-semibold tabular-nums">{x.season}</span>
-                    <span class="truncate text-sm text-muted">{x.division ?? ""}</span>
-                    <span class="text-right text-sm tabular-nums text-muted"><span class="text-fg">{num(x.total.apps) || "–"}</span> {t("matchesLc")}</span>
-                    <span class="w-14 text-right tabular-nums"><strong class="text-lg text-accent">{num(x.total.goals) || "–"}</strong> <span class="text-xs text-muted">{t("goalsLc")}</span></span>
-                  </div>
-                  {#if parts.length > 1 || (parts.length === 1 && parts[0] !== "League")}
-                    <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 pl-[5.5rem] text-xs text-muted">
-                      {#each parts as g}
-                        <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-                          <span class="size-2 rounded-full" style:background={COLOR[g]} aria-hidden="true"></span>{label(g)}
-                          <span class="tabular-nums"><span class="text-fg">{num(x.by[g]?.apps) || "–"}</span> {t("statsAppsS")}{#if x.by[g]?.goals}<span class="mr-1">,</span><span class="font-semibold text-accent">{x.by[g]?.goals}</span> {t("statsGoalsS")}{/if}</span>
-                        </span>
-                      {/each}
-                    </div>
-                  {/if}
-                </li>
-              {/each}
-            </ul>
-          </details>
-        </li>
+    <!-- Un seul tableau : mêmes colonnes pour les passages (totaux) et leurs saisons (détail). Les chiffres s'alignent, la couleur ne sert qu'à nommer la colonne. -->
+    {#snippet cols(x: { total: Cell; by: Partial<Record<G, Cell>> }, strong: boolean)}
+      <span class="text-right text-sm tabular-nums text-muted {strong ? 'font-semibold text-fg' : ''}">{num(x.total.apps) || "–"}</span>
+      <span class="text-right tabular-nums {strong ? 'text-lg font-bold' : 'text-base font-semibold'} text-accent">{num(x.total.goals) || "–"}</span>
+      {#each used as g (g)}
+        {@const c = x.by[g]}
+        <span class="flex justify-end gap-2 text-right text-sm tabular-nums">
+          {#if c && (c.apps || c.goals)}
+            <span class="hidden w-7 text-muted sm:inline">{num(c.apps) || "–"}</span>
+            <span class="w-6 sm:w-7 {c.goals ? 'font-semibold text-fg' : 'text-muted/60'}">{num(c.goals) || "0"}</span>
+          {:else}<span class="w-6 text-muted/40 sm:w-[4.25rem]">·</span>{/if}
+        </span>
       {/each}
-    </ul>
+    {/snippet}
+    <div class="mt-1 overflow-x-auto border-t border-line">
+      <div class="statgrid grid min-w-[20rem] items-end gap-x-1 px-3 pb-1.5 sm:gap-x-2 sm:px-5 pt-2 text-[0.6875rem] text-muted" aria-hidden="true">
+        <span></span>
+        <span class="text-right">{t("colApps")}</span>
+        <span class="text-right">{t("colGoals")}</span>
+        {#each used as g (g)}
+          <span class="border-t-2 pt-1 text-right leading-tight" style:border-color={COLOR[g]} title={label(g)}>
+            <span class="sm:hidden">{gshort(g)}</span><span class="hidden sm:inline">{label(g)}</span>
+            <span class="hidden gap-2 text-[0.625rem] opacity-80 sm:flex sm:justify-end"><span class="w-7">{t("statsAppsS")}</span><span class="w-7">{t("statsGoalsS")}</span></span>
+          </span>
+        {/each}
+      </div>
+      <ul class="min-w-[20rem] divide-y divide-line border-t border-line">
+        {#each stints as s (s.key)}
+          <li>
+            <details bind:open={open[s.key]} class="group">
+              <summary class="statgrid grid cursor-pointer list-none items-center gap-x-1 px-3 py-3 sm:gap-x-2 sm:px-5 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+                <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+                  <span class="w-2 shrink-0 text-muted transition group-open:rotate-90" aria-hidden="true">›</span>
+                  <span class="max-sm:hidden"><Logo club={{ logo_url: s.logo, colors_hex: s.colors, club_name: s.club }} size={28} /></span>
+                  <div class="min-w-0">
+                    <div class="truncate font-semibold" title={s.club}>{s.club}</div>
+                    <div class="truncate text-xs tabular-nums text-muted">{span(s)}<span class="max-sm:hidden">, {s.seasons.length} {s.seasons.length > 1 ? t("statsSeasons") : t("statsSeason1")}</span></div>
+                  </div>
+                </div>
+                {@render cols(s, true)}
+              </summary>
+              <ul class="divide-y divide-line/40 bg-surface-2/40">
+                {#each s.seasons as x (x.key)}
+                  <li class="statgrid grid items-baseline gap-x-1 px-3 py-2 sm:gap-x-2 sm:px-5">
+                    <div class="flex min-w-0 items-baseline gap-3 pl-4">
+                      <span class="w-[4.25rem] shrink-0 font-semibold tabular-nums">{x.season}</span>
+                      <span class="truncate text-sm text-muted">{x.division ?? ""}</span>
+                    </div>
+                    {@render cols(x, false)}
+                  </li>
+                {/each}
+              </ul>
+            </details>
+          </li>
+        {/each}
+      </ul>
+    </div>
   {:else if view === "season" && seasons.length}
     <div class="mt-3 max-h-[34rem] overflow-auto border-t border-line">
       <table class="tbl">
@@ -279,14 +292,14 @@
   {:else if view === "comp" && byComp.length}
     <div class="mt-3 overflow-x-auto border-t border-line">
       <table class="tbl">
-        <thead><tr><th>{t("statsByComp")}</th><th class="num">{t("colApps")}</th><th class="num">{t("colGoals")}</th><th class="num">{t("statsPerMatch")}</th><th>{t("statsBest")}</th><th class="hidden w-40 sm:table-cell" aria-hidden="true"></th></tr></thead>
+        <thead><tr><th>{t("statsByComp")}</th><th class="num">{t("colApps")}</th><th class="num">{t("colGoals")}</th><th class="num">{t("statsPerMatch")}</th><th class="hidden sm:table-cell">{t("statsBest")}</th><th class="hidden w-40 sm:table-cell" aria-hidden="true"></th></tr></thead>
         <tbody>
           {#each byComp as c (c.g)}
             {@const b = best(c.g)}
             <tr>
               <td><span class="flex items-center gap-2"><span class="size-2.5 rounded-full" style:background={COLOR[c.g]} aria-hidden="true"></span>{label(c.g)}</span></td>
               <td class="num">{num(c.apps)}</td><td class="num font-semibold">{num(c.goals)}</td><td class="num text-muted">{ratio(c)}</td>
-              <td class="whitespace-nowrap">{#if b && b.by[c.g]?.goals}<span class="tabular-nums">{b.season}</span> <span class="text-muted">({b.club}, {b.by[c.g]?.goals} {t("goalsLc")})</span>{/if}</td>
+              <td class="hidden whitespace-nowrap sm:table-cell">{#if b && b.by[c.g]?.goals}<span class="tabular-nums">{b.season}</span> <span class="text-muted">({b.club}, {b.by[c.g]?.goals} {t("goalsLc")})</span>{/if}</td>
               <td class="hidden sm:table-cell" aria-hidden="true"><span class="block h-2 rounded-full" style:background={COLOR[c.g]} style:width="{(100 * (c.goals ?? 0)) / maxCompGoals}%"></span></td>
             </tr>
             {#if c.g === "League" && leagues.length > 1}
@@ -294,7 +307,7 @@
                 <tr class="bg-surface-2/40">
                   <td><span class="flex items-center gap-2 pl-6 text-muted"><span class="h-px w-3 bg-line" aria-hidden="true"></span><span class="text-fg">{d.name}</span></span></td>
                   <td class="num">{num(d.apps)}</td><td class="num font-semibold">{num(d.goals)}</td><td class="num text-muted">{ratio(d)}</td>
-                  <td class="whitespace-nowrap">{#if d.best}<span class="tabular-nums">{d.best.season}</span> <span class="text-muted">({d.best.club}, {d.best.by.League?.goals} {t("goalsLc")})</span>{/if}</td>
+                  <td class="hidden whitespace-nowrap sm:table-cell">{#if d.best}<span class="tabular-nums">{d.best.season}</span> <span class="text-muted">({d.best.club}, {d.best.by.League?.goals} {t("goalsLc")})</span>{/if}</td>
                   <td class="hidden sm:table-cell" aria-hidden="true"><span class="block h-1.5 rounded-full opacity-70" style:background={COLOR.League} style:width="{(100 * (d.goals ?? 0)) / maxCompGoals}%"></span></td>
                 </tr>
               {/each}
@@ -433,3 +446,9 @@
     {#if sources.length}{t("statsSrc")}{#each sources as src (src.source_lang ?? "en")}{@const lang = String(src.source_lang ?? "en")}{" "}<a class="link" href={wikiUrl(lang, src.source_title)} hreflang={lang} target="_blank" rel="noopener" aria-label="{t("statsSrc")} ({lang.toUpperCase()})">{lang.toUpperCase()}</a>{/each}{/if}
     {t("statsReading")}</p>
 </section>
+
+<style>
+  /* Colonnes du tableau « Par club » : nom, matchs, buts, puis une colonne par compétition (buts seuls sur téléphone, matchs et buts dès sm). */
+  .statgrid { grid-template-columns: minmax(0, 1fr) 2rem 2rem repeat(var(--n), 2.1rem); }
+  @media (min-width: 640px) { .statgrid { grid-template-columns: minmax(0, 1fr) 3.25rem 3.25rem repeat(var(--n), 5.25rem); } }
+</style>

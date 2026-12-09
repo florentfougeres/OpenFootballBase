@@ -9,6 +9,8 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-09
+- Fiche joueur : les totaux de carrière (matchs, buts) montrent leur détail sous le chiffre (« 1001 clubs + 208 sélection »), ce qui explique l'écart avec l'onglet Statistiques, dont les vues par club ne comptent que les clubs.
+- Fiche joueur, onglet Statistiques : la vue « Par club » est un seul tableau. Les passages et leurs saisons partagent les mêmes colonnes (matchs, buts, puis une colonne par compétition) : les chiffres s'alignent et se lisent en colonne, la couleur ne sert qu'à nommer la colonne. Le résumé par compétition devient quatre tuiles aux gros chiffres. Sur téléphone les colonnes de compétition ne montrent que les buts.
 - Compétitions : la vue choisie (Clubs, Équipes nationales, Trophées individuels) est gardée dans l'adresse ; en revenant d'une page de prix on retrouve l'onglet Trophées individuels.
 - Carte de joueur : sur téléphone la carte s'incline en 3D sous le doigt (le défilement vertical reste libre), comme l'effet du pointeur sur ordinateur ; un joueur sans club actuel montre l'écusson de son dernier club connu, ou un écusson aux initiales.
 - Composition : œuf de Pâques caché (trois clics rapprochés sur le rond central du terrain) qui pose les joueurs en vraies cartes, les mêmes que sur la fiche joueur, avec niveau, note, drapeau, écusson et statistiques, et le prénom et le nom plus gros ; le lien de partage garde le mode (`d=cards`) et l'image PNG exporte les cartes. Trois clics de nouveau pour revenir.
