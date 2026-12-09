@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tripleTap } from "../lib/triple";
   import NotFound from "../components/NotFound.svelte";
   import { app, href, enc, page, route, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
@@ -22,6 +23,7 @@
   import PlayerCard from "../components/PlayerCard.svelte";
   import PlayerNow from "../components/PlayerNow.svelte";
   import PlayerStats from "../components/PlayerStats.svelte";
+  import PlayerValue from "../components/PlayerValue.svelte";
   import Spinner from "../components/Spinner.svelte";
   import ViewToggle from "../components/ViewToggle.svelte";
   import WikiButton from "../components/WikiButton.svelte";
@@ -73,7 +75,9 @@
       const c = (await q(`SELECT * FROM coach_profile WHERE coach_qid = ?`, [p.qid]))[0];
       if (c?.photo_url) profile = { ...(profile ?? {}), photo_url: c.photo_url, photo_page: c.photo_page, photo_license: c.photo_license, photo_author: c.photo_author };
     }
-    return { p, birth, profile, career, national: page(national, aliases), statClub, statNat: page(statNat, aliases), statSources, urls, coach, external };
+    // Indice de valeur (bêta) : une ligne par saison, absent pour un joueur sans match de club depuis 2000-01.
+    const value = app.has.player_value ? await q(`SELECT season, value_index, value_eur, age, apps_recent, goals_recent FROM player_value WHERE COALESCE(player_qid, 'name:' || player) = ? ORDER BY season`, [key]) : [];
+    return { p, birth, profile, career, national: page(national, aliases), statClub, statNat: page(statNat, aliases), statSources, urls, coach, external, value };
   });
   const d = $derived(res.data);
   const statRows = $derived((d?.statClub ?? []).map((r: any) => ({ ...r, club: loanClub(String(r.club ?? ""), t("loanTag")) })));
@@ -132,6 +136,14 @@
     // La carrière prime si elle va au moins aussi loin que le dernier effectif.
     if (last && end(last) >= Number(String(d.p.last).slice(0, 4))) return fromCareer(last, t("lastClubKnown"), String(end(last)));
     return fromSquad(t("lastSquadKnown"), String(d.p.last));
+  });
+  const tripleCard = tripleTap(() => setTab("card"));
+  // Club de la carte : le club actuel ou le dernier connu ; sans logo dans cette ligne, le logo du dernier club des statistiques (un joueur qui ne joue plus n'a souvent que celui-là).
+  const cardClub = $derived.by(() => {
+    const c: Row | null = (home?.club as Row | undefined) ?? null;
+    if (c?.logo_url || c?.logo_commons_url) return c;
+    const last = [...(d?.statClub ?? [])].reverse().find((r: any) => r.club_logo);
+    return last ? { logo_url: last.club_logo, colors_hex: last.club_colors, club_name: last.club } : c;
   });
   // Les couleurs du club seulement s'il est l'actuel : un dernier club connu (daté) ou un joueur devenu entraîneur ont un en-tête neutre.
   const kit = $derived(kitColours(home && !home.note && !(d?.coach && currentJob(d.coach) && d.p.last !== d.p.latest) ? home.club.colors_hex ?? null : null));
@@ -214,13 +226,13 @@
 
   // Quatre vues : Profil (faits, saison, derniers matchs), Parcours (clubs puis sélections), Statistiques et Palmarès. L'onglet est dans l'adresse (`?tab=`) : partageable, et le retour du navigateur le restitue.
   // Une vue sans donnée n'a pas d'onglet ; le palmarès se charge à part (PlayerHonours) et signale par `honoursHas` s'il a quelque chose à montrer.
-  type Tab = "profile" | "coach" | "path" | "stats" | "honours" | "card";
-  const TAB_LABEL: Record<Tab, string> = { profile: "plProfile", coach: "coachRole", path: "tlTitle", stats: "plStats", honours: "honours", card: "cardTitle" };
+  type Tab = "profile" | "coach" | "path" | "stats" | "value" | "honours" | "card";
+  const TAB_LABEL: Record<Tab, string> = { profile: "plProfile", coach: "coachRole", path: "tlTitle", stats: "plStats", value: "valTab", honours: "honours", card: "cardTitle" };
   const job = $derived(d?.coach ? currentJob(d.coach) : null);
   const retired = $derived(!!d && d.p.last !== d.p.latest);
   let honoursHas = $state(false);
   $effect(() => { key; honoursHas = false; });
-  const tabs = $derived<Tab[]>(["profile", ...(d?.coach ? (["coach"] as Tab[]) : []), "path", ...(d?.statClub.length ? (["stats"] as Tab[]) : []), ...(honoursHas ? (["honours"] as Tab[]) : [])]);
+  const tabs = $derived<Tab[]>(["profile", ...(d?.coach ? (["coach"] as Tab[]) : []), "path", ...(d?.statClub.length ? (["stats"] as Tab[]) : []), ...(d?.value?.length ? (["value"] as Tab[]) : []), ...(honoursHas ? (["honours"] as Tab[]) : [])]);
   const tab = $derived.by<Tab>(() => {
     const want = route.query.get("tab") as Tab | null;
     if (want === "card") return "card";                                                                  // onglet caché (œuf de Pâques) : pas dans la liste, atteint par trois clics sur le nom
@@ -249,11 +261,13 @@
     <div class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-6" style:background={kit[0] ? `color-mix(in oklab, ${kit[0]} 9%, var(--surface))` : "var(--surface)"}>
       {#if d.profile?.photo_url && !photoFailed}
         <!-- Cadre carré calé sur le haut : le visage est presque toujours en haut de l'image. -->
+        {#key d.profile.photo_url}
         <img class="size-20 shrink-0 rounded-2xl border border-line bg-surface-2 object-cover sm:size-28" style:object-position="50% 12%" src={d.profile.photo_url} alt={d.profile.photo_caption || d.p.name} loading="lazy" width="112" height="112"
           onerror={() => (photoFailed = true)} />
+        {/key}
       {/if}
       <div class="min-w-0 flex-1">
-        <h1 class="max-sm:pr-20 text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl" onclick={(e) => { if (e.detail === 3) setTab("card"); }}>{d.p.name}</h1>
+        <h1 class="select-none [-webkit-touch-callout:none] max-sm:pr-20 text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl" onclick={tripleCard}>{d.p.name}</h1>
         {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate max-sm:pr-20">{d.profile.full_name}</p>{/if}
         {#if job && retired}
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
@@ -320,7 +334,7 @@
 
   {#if tab === "card"}
     <div role="tabpanel" id="ppanel-card" aria-label={t("cardTitle")}>
-      <PlayerCard pkey={key} name={d.p.name} flag={d.p.flag} photo={photoFailed ? null : d.profile?.photo_url ?? null} club={home?.club ?? null} onclose={() => setTab("profile")} />
+      <PlayerCard pkey={key} name={d.p.name} flag={d.p.flag} photo={photoFailed ? null : d.profile?.photo_url ?? null} club={cardClub} onclose={() => setTab("profile")} />
     </div>
   {/if}
 
@@ -381,6 +395,12 @@
   {#if tab === "stats" && d.statClub.length}
     <div role="tabpanel" id="ppanel-stats" aria-labelledby="ptab-stats">
       <PlayerStats club={statRows} national={d.statNat} sources={d.statSources} />
+    </div>
+  {/if}
+
+  {#if tab === "value" && d.value?.length}
+    <div role="tabpanel" id="ppanel-value" aria-labelledby="ptab-value">
+      <PlayerValue rows={d.value} stats={d.statClub} />
     </div>
   {/if}
 

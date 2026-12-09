@@ -156,3 +156,9 @@ export const deductionNote = (removed: Map<string, number> | undefined) =>
   removed?.size ? ` ${t("resDeducted")} ${[...removed].map(([c, p]) => `${clubName(clubOf(c))} (${p})`).join(", ")}.` : "";
 
 export const SIMPLE_LEAGUES = new Set(["FRA-L1", "ENG-PL", "ITA-SA", "ESP-LL", "DEU-BL", "PRT-PL", "NLD-ED", "TUR-SL"]);
+
+/** Montant en euros, lisible : « 200 M€ », « 4,1 M€ », « 870 k€ ». */
+export const money = (v: number, lang: string) => {
+  const n = (x: number, d: number) => x.toLocaleString(lang, { maximumFractionDigits: d });
+  return v >= 1e7 ? `${n(v / 1e6, 0)} M€` : v >= 1e6 ? `${n(v / 1e6, 1)} M€` : `${n(Math.round(v / 1e4) * 10, 0)} k€`;
+};

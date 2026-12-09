@@ -9,7 +9,7 @@
   const GROUPS: Record<string, string[]> = {
     home: ["home"],
     explore: ["explore", "clubs", "club", "players", "player", "country", "team"],
-    competitions: ["competitions", "competition", "ballon-dor"],
+    competitions: ["competitions", "competition", "ballon-dor", "award"],
     more: ["more", "follows", "lineup", "coverage", "about", "settings"],
   };
   const isActive = (k: string) => GROUPS[k]?.includes(current) ?? false;

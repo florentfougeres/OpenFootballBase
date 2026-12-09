@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tripleTap } from "../lib/triple";
   import NotFound from "../components/NotFound.svelte";
   import { app, countryOf, href, enc, page, route, seasonSlug, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
@@ -23,6 +24,8 @@
   import SquadCards from "../components/SquadCards.svelte";
   import ClubOverview from "../components/ClubOverview.svelte";
   import ClubTrends from "../components/ClubTrends.svelte";
+  import ClubValue from "../components/ClubValue.svelte";
+  import SquadValueTable from "../components/SquadValueTable.svelte";
   import ErrorBox from "../components/ErrorBox.svelte";
 
   // Une seule page pour le club et son effectif : sans `slug`, la saison la plus récente qui a un effectif ; avec, celle de l'adresse.
@@ -212,8 +215,9 @@
 
   // Mode d'affichage : liste (par défaut) ou cartes, mémorisé dans le navigateur du visiteur.
   const MODE_KEY = "openfootballbase.squadView";
-  type Mode = "list" | "cards" | "fut";
-  let mode: Mode = $state((() => { try { const m = localStorage.getItem(MODE_KEY); return m === "cards" ? m : "list"; } catch { return "list"; } })());
+  const tripleFut = tripleTap(() => { if (tab === "squad") setMode(mode === "fut" ? "list" : "fut"); });
+  type Mode = "list" | "cards" | "table" | "fut";
+  let mode: Mode = $state((() => { try { const m = localStorage.getItem(MODE_KEY); return m === "cards" || m === "table" ? m : "list"; } catch { return "list"; } })());
   const setMode = (m: Mode) => { mode = m; if (m === "fut") return;        // œuf de Pâques : jamais mémorisé
     try { localStorage.setItem(MODE_KEY, m); } catch { /* stockage indisponible */ } };
   /** Page Wikipedia à créer ou compléter quand la saison n'a pas d'effectif : la recherche de la page de la saison du club. */
@@ -288,7 +292,7 @@
     <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 p-4 sm:flex sm:flex-row sm:items-center sm:gap-4 sm:p-6">
       <div class="row-span-2 grid size-14 shrink-0 place-items-center rounded-lg bg-surface/80 p-1.5 max-sm:[&_img]:!size-11 max-sm:[&_svg]:!size-11 sm:row-span-1 sm:size-24 sm:rounded-xl sm:p-2"><Logo club={logo} size={72} /></div>
       <div class="contents min-w-0 sm:block">
-        <h1 class="text-3xl font-extrabold leading-tight tracking-tight text-balance sm:text-6xl sm:leading-none" onclick={(e) => { if (e.detail === 3) { if (tab !== "squad") return; setMode(mode === "fut" ? "list" : "fut"); } }}>{name}</h1>
+        <h1 class="select-none [-webkit-touch-callout:none] text-3xl font-extrabold leading-tight tracking-tight text-balance sm:text-6xl sm:leading-none" onclick={tripleFut}>{name}</h1>
         {#if sub}<p class="mt-1 hidden text-muted sm:block">{sub}</p>{/if}
         <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted sm:mt-2 sm:gap-x-4 sm:gap-y-1">
           <span class="flex items-center gap-1.5 font-medium text-fg"><Flag code={flag} label={country} /> {country}</span>
@@ -340,7 +344,7 @@
               </button>
             {/if}
             <ViewToggle label={t("viewMode")} value={mode} onselect={setMode}
-              items={[{ key: "list", label: t("viewList"), icon: "list" }, { key: "cards", label: t("viewCards"), icon: "cards" }]} />
+              items={[{ key: "list", label: t("viewList"), icon: "list" }, { key: "cards", label: t("viewCards"), icon: "cards" }, ...(app.has.player_value ? [{ key: "table" as const, label: t("viewTable"), icon: "table" as const }] : [])]} />
           </div>
         {/if}
       </div>
@@ -401,6 +405,7 @@
 
 
         {#if tab === "stats"}
+          {#if app.has.player_value}<div class="mb-4"><ClubValue club={title ?? ""} logo={logo.logo_url ?? null} colors={logo.colors_hex ?? null} season={label ?? ""} /></div>{/if}
           <ClubTrends club={title ?? ""} {name} qid={d.w?.wikidata_qid ?? null} season={label ?? ""} home={d.ours ? countryOf(d.ours.country_code).flag : null} />
           <div class="mt-6"><SquadOrigins players={rows} season={label ?? ""} selfQid={d.w?.wikidata_qid ?? null} selfTitle={title ?? ""} /></div>
         {:else if tab === "moves"}
@@ -455,6 +460,8 @@
           <p class="card mt-4 p-4 text-muted">{t("sqNoMatch")}</p>
         {:else if mode === "fut"}
           <SquadCards rows={shown} club={logo} />
+        {:else if mode === "table"}
+          <SquadValueTable rows={shown} season={label ?? ""} />
         {:else if mode === "list"}
           <div class="mt-4">
           <div class="card gap-x-8 p-4 sm:p-5 xl:columns-2">

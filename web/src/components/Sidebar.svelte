@@ -10,7 +10,7 @@
   const switchHref = $derived(`#/${other}/${route.parts.map(encodeURIComponent).join("/")}`);
   const current = $derived(route.parts[0] ?? "home");
   const GROUPS: Record<string, string[]> = {
-    home: ["home"], explore: ["explore", "clubs", "club", "players", "player", "country", "team"], competitions: ["competitions", "competition", "ballon-dor", "selection"],
+    home: ["home"], explore: ["explore", "clubs", "club", "players", "player", "country", "team"], competitions: ["competitions", "competition", "ballon-dor", "award", "selection"],
     follows: ["follows"], lineup: ["lineup"], coverage: ["coverage"], about: ["about"],
   };
   const on = (k: string) => GROUPS[k]?.includes(current) ?? false;

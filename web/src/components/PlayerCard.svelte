@@ -86,7 +86,7 @@
             <span class="pos">{c.position ? t("cardPos_" + c.position) : "—"}</span>
             <span class="rule" style:background={skin.line}></span>
             {#if flag}<Flag code={flag} size={30} />{/if}
-            {#if club}<span class="club"><Logo {club} size={30} /></span>{/if}
+            {#if club}<span class="club"><Logo {club} size={46} /></span>{/if}
           </div>
 
           <div class="lower">
@@ -112,7 +112,7 @@
 
 <style>
   .stage { perspective: 900px; }
-  .pcard { position: relative; width: 300px; height: 470px; transition: transform 0.12s ease-out; transform-style: preserve-3d; filter: drop-shadow(0 16px 24px rgb(0 0 0 / 0.28)); user-select: none; }
+  .pcard { position: relative; width: 300px; height: 470px; transition: transform 0.12s ease-out; transform-style: preserve-3d; filter: drop-shadow(0 16px 24px rgb(0 0 0 / 0.28)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   /* Silhouette d'écusson : sommet en pointe arrondie, épaules en courbe, bas qui se resserre en pointe. */
   .face, .edge { position: absolute; inset: 0; }
   .face { overflow: hidden; clip-path: path("M0 62 C0 44 14 34 36 29 C70 22 96 20 118 14 C134 10 142 4 150 2 C158 4 166 10 182 14 C204 20 230 22 264 29 C286 34 300 44 300 62 L300 380 C300 415 260 438 200 452 Q170 458 150 468 Q130 458 100 452 C40 438 0 415 0 380 Z"); }

@@ -25,7 +25,7 @@
 {#if res.loading && !res.data}
   <p class="mt-6 text-sm text-muted">…</p>
 {:else}
-  <ul class="mt-6 flex flex-wrap justify-center gap-x-3 gap-y-5">
+  <ul class="mt-6 flex flex-wrap select-none justify-center gap-x-3 gap-y-5 [-webkit-touch-callout:none]">
     {#each cards as { r, data } (r.key + r.shirt_number)}
       {#if data}
         <li><a class="block no-underline" href={href("player", enc(r.key))} aria-label={r.player as string}>

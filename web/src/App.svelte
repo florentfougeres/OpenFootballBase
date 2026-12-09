@@ -12,7 +12,8 @@
   import ErrorBox from "./components/ErrorBox.svelte";
   import Spinner from "./components/Spinner.svelte";
   import About from "./routes/About.svelte";
-  import BallonDor from "./routes/BallonDor.svelte";
+  import { awardName } from "./lib/awards";
+  import Award from "./routes/Award.svelte";
   import Club from "./routes/Club.svelte";
   import Clubs from "./routes/Clubs.svelte";
   import Competition from "./routes/Competition.svelte";
@@ -54,6 +55,7 @@
       case "coverage": return t("coverage");
       case "about": return t("about");
       case "ballon-dor": return t("balloon");
+      case "award": return a ? awardName(a, app.lang) : "";
       case "competition": return a ? compName(a) : "";
       case "country": return a ? countryOf(a).name : "";
       case "club": return a ? [clubName(clubOf(a)), b?.replace("-", "/")].filter(Boolean).join(" ") : "";
@@ -122,13 +124,15 @@
       {:else if head === "players"}
         <Players />
       {:else if head === "player"}
-        <Player key={route.parts[1]} />
+        {#key route.parts[1]}<Player key={route.parts[1]} />{/key}
       {:else if head === "coach"}
         <Coach qid={route.parts[1]} />
       {:else if head === "coverage"}
         <Coverage slug={route.parts[1]} />
       {:else if head === "ballon-dor"}
-        <BallonDor />
+        <Award code="BALLON_DOR" />
+      {:else if head === "award"}
+        {#key route.parts[1]}<Award code={route.parts[1]} />{/key}
       {:else if head === "about"}
         <About />
       {:else}

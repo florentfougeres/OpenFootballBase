@@ -2,6 +2,7 @@
   const ICONS = {
     list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
     cards: "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z",
+    table: "M4 5h16v14H4zM4 10h16M4 15h16M10 5v14",
     timeline: "M4 6h9M8 12h10M12 18h8",
     map: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14",
   };

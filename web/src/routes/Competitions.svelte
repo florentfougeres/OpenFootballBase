@@ -15,7 +15,8 @@
   import ErrorBox from "../components/ErrorBox.svelte";
 
   // Deux vues : les compétitions de CLUBS (par confédération, puis le monde) et celles des ÉQUIPES NATIONALES.
-  let view = $state<"clubs" | "national">(route.parts[1] === "national" ? "national" : "clubs");
+  let view = $state<"clubs" | "national" | "awards">(route.parts[1] === "national" ? "national" : route.parts[1] === "awards" ? "awards" : "clubs");
+  import { AWARDS, AWARD_GROUPS, awardName } from "../lib/awards";
 
   const latest = resource(async () => Object.fromEntries((await q(`SELECT cs.competition, cs.season, count(*) AS clubs FROM club_season cs
       JOIN (SELECT competition, max(season) AS season FROM club_season GROUP BY competition) m
@@ -64,6 +65,11 @@
   });
   const shown = (conf: string, area: string) => (conf === "WORLD" ? area : conf);
 
+  // Distinctions individuelles : une tuile par distinction publiée, rangée par famille.
+  const awards = resource(async () => (app.has.award ? await q(`SELECT award AS code, count(DISTINCT year) AS n, min(year) AS first, max(year) AS last FROM award GROUP BY 1`) : []) as Row[]);
+  const awardGroups = $derived(AWARD_GROUPS.map((g) => ({ g, items: (awards.data ?? []).filter((a) => AWARDS[a.code as string]?.group === g)
+    .sort((a, b) => Number(b.n) - Number(a.n)) })).filter((x) => x.items.length));
+
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 </script>
 
@@ -86,18 +92,31 @@
 <Crumbs trail={[{ label: t("allComps"), to: href("competitions") }]} />
 <h1 class="text-4xl font-extrabold leading-none tracking-tight sm:text-5xl">{t("allComps")}</h1>
 <p class="mt-2 max-w-2xl text-muted">{t("allCompsLead")}</p>
-<!-- Le Ballon d'Or est du contenu (des classements par édition), pas une page de service : on le trouve ici, avec les compétitions. -->
-<a class="tile mt-4 max-w-lg" href={href("ballon-dor")}>
-  <span class="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"><Trophy size={20} /></span>
-  <span class="min-w-0 flex-1"><span class="block font-semibold">{t("balloon")}</span><span class="block truncate text-xs text-muted">{t("balloonLead")}</span></span>
-  <span class="text-muted" aria-hidden="true">›</span>
-</a>
-
 <!-- Sur téléphone les filtres tiennent sur deux lignes : le sélecteur pleine largeur, puis les confédérations sur UNE ligne qui défile (elles retournent à la ligne dès « md »). -->
 <Segmented class="mt-4 sm:mt-6" label={t("compKinds")} idPrefix="ck" value={view} onselect={(v) => (view = v as typeof view)}
-  items={[{ key: "clubs", label: t("compClubs") }, { key: "national", label: t("compNational") }]} />
+  items={[{ key: "clubs", label: t("compClubs") }, { key: "national", label: t("compNational") }, ...(app.has.award ? [{ key: "awards", label: t("compAwards") }] : [])]} />
 
-{#if latest.error}
+{#if view === "awards"}
+  <p class="mt-5 max-w-3xl text-sm text-muted">{t("compAwardsLead")}</p>
+  {#if awards.loading && !awards.data}
+    <Spinner />
+  {:else}
+    {#each awardGroups as grp (grp.g)}
+      <section class="mt-8" aria-labelledby="a-{grp.g}">
+        <h2 id="a-{grp.g}" class="mb-3 border-b border-line pb-2 text-2xl font-extrabold tracking-tight"><span class="display">{t("awardGroup_" + grp.g)}</span></h2>
+        <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {#each grp.items as a (a.code)}
+            <li><a class="tile" href={a.code === "BALLON_DOR" ? href("ballon-dor") : href("award", a.code as string)}>
+              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"><Trophy size={20} /></span>
+              <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{awardName(a.code as string, app.lang)}</span><span class="block truncate text-xs text-muted">{a.first}{a.first !== a.last ? ` – ${a.last}` : ""}, {a.n} {t("awardEditions")}</span></span>
+              <span class="text-muted" aria-hidden="true">›</span>
+            </a></li>
+          {/each}
+        </ul>
+      </section>
+    {/each}
+  {/if}
+{:else if latest.error}
   <div class="mt-6"><ErrorBox message={latest.error} /></div>
 {:else if latest.loading && !latest.data}
   <Spinner />

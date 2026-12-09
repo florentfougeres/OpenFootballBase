@@ -9,6 +9,10 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-09
+- Competitions: a third selector, **Individual awards**, groups the men's football awards (Ballon d'Or, FIFA The Best, Golden Shoe, Golden Boy, Yashin Trophy, Champions League awards, FIFPRO and UEFA teams of the year...). Each award has its own page: winners, then edition by edition. The Ballon d'Or tile at the top of the page is gone.
+- Player page: no more photo of the previous page when moving from one player to another.
+- Value: detailed squad table with country in the site language and age for the season; values were recalibrated (fame signal, 200 M€ ceiling, squad value less underestimated).
+- **Value (beta)** tab on player pages and on club pages: an estimated value in euros per season (and a 1 to 100 index), after the CIES Football Observatory method, calibrated on market values (player-scores dataset, used locally only) and drawn like FotMob (one coloured area per club, club logos at each move, tooltip on hover), with a Beta badge and an "i" button that explains the method and its limits. On a club page, the squad value by season (sum of the estimated values) is drawn at the top of the Statistics tab in the same style, and the Squad tab has a detailed table view (number, player, position, age, country, value, sortable by column). The current season now builds on the previous one, so it no longer drops while it is only just under way.
 - Player card: hidden easter egg (three clicks on a player's name, or `?tab=card`) showing a trading-card style card with tier and rating; on a club's Squad tab, three clicks on the club name show the whole squad as cards. The CSV and Parquet download links under a club's squad are removed.
 - Ballon d'Or page: now covers 1956 to 2026.
 - Competitions page: new competitions coming from the data (lower divisions and national cups) are filed under their country from their code, instead of "Other".
