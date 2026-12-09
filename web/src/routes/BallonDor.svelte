@@ -9,7 +9,7 @@
   import Spinner from "../components/Spinner.svelte";
   import Trophy from "../components/Trophy.svelte";
 
-  // Ballon d'Or : le classement de chaque édition depuis 2000 (pages Wikipedia), avec le palmarès des joueurs.
+  // Ballon d'Or : le classement de chaque édition depuis 1956 (pages Wikipedia), avec le palmarès des joueurs.
   const data = resource(async () => {
     if (!app.has.award) return null;
     const rows = await q(`SELECT year, rank, player_name, player_qid, club_name, club, points FROM award WHERE award = 'BALLON_DOR' ORDER BY year DESC, rank`);

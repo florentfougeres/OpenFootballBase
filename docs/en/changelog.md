@@ -9,6 +9,8 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-09
+- Player card: hidden easter egg (three clicks on a player's name, or `?tab=card`) showing a trading-card style card with tier and rating; on a club's Squad tab, three clicks on the club name show the whole squad as cards. The CSV and Parquet download links under a club's squad are removed.
+- Ballon d'Or page: now covers 1956 to 2026.
 - Competitions page: new competitions coming from the data (lower divisions and national cups) are filed under their country from their code, instead of "Other".
 
 ### 2026-12-08

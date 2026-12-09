@@ -9,6 +9,8 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-09
+- Carte de joueur : œuf de Pâques caché (trois clics sur le nom d'un joueur, ou `?tab=card`) qui montre une carte façon jeu de cartes avec niveau et note ; sur l'onglet Effectif d'un club, trois clics sur le nom du club affichent tout l'effectif en cartes. Les liens de téléchargement CSV et Parquet sous l'effectif d'un club sont supprimés.
+- Page Ballon d'Or : elle couvre maintenant de 1956 à 2026.
 - Page Compétitions : les nouvelles compétitions venues des données (divisions inférieures et coupes nationales) sont rangées sous leur pays d'après leur code, au lieu de « Autres ».
 
 ### 2026-12-08

@@ -3,7 +3,6 @@
   import { app, countryOf, href, enc, page, route, seasonSlug, t, type Row } from "../lib/app.svelte";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
-  import { downloadCsv, RELEASES_URL } from "../lib/download";
   import { compKind, titleYear, clubName, clubOf, commonsLogo, compName, countryName, fmtFounded, hostLang, natLabel, seasonAge, wikiUrl, kitColours } from "../lib/format";
   import Trophy from "../components/Trophy.svelte";
   import CompLogo from "../components/CompLogo.svelte";
@@ -21,6 +20,7 @@
   import ClubMap from "../components/ClubMap.svelte";
   import SquadOrigins from "../components/SquadOrigins.svelte";
   import ViewToggle from "../components/ViewToggle.svelte";
+  import SquadCards from "../components/SquadCards.svelte";
   import ClubOverview from "../components/ClubOverview.svelte";
   import ClubTrends from "../components/ClubTrends.svelte";
   import ErrorBox from "../components/ErrorBox.svelte";
@@ -212,12 +212,10 @@
 
   // Mode d'affichage : liste (par défaut) ou cartes, mémorisé dans le navigateur du visiteur.
   const MODE_KEY = "openfootballbase.squadView";
-  type Mode = "list" | "cards";
+  type Mode = "list" | "cards" | "fut";
   let mode: Mode = $state((() => { try { const m = localStorage.getItem(MODE_KEY); return m === "cards" ? m : "list"; } catch { return "list"; } })());
-  const setMode = (m: Mode) => { mode = m; try { localStorage.setItem(MODE_KEY, m); } catch { /* stockage indisponible */ } };
-  const exportCsv = () => downloadCsv(`${seasonSlug(label ?? "")}-${(title ?? key).replace(/[^\w]+/g, "-")}.csv`,
-    ["season", "club", "shirt_number", "player", "player_qid", "position", "nationality", "age"],
-    shown.map((r) => [label, title, r.shirt_number, r.player, String(r.key).startsWith("name:") ? "" : r.key, r.position, r.nationality, ageOf(r)]));
+  const setMode = (m: Mode) => { mode = m; if (m === "fut") return;        // œuf de Pâques : jamais mémorisé
+    try { localStorage.setItem(MODE_KEY, m); } catch { /* stockage indisponible */ } };
   /** Page Wikipedia à créer ou compléter quand la saison n'a pas d'effectif : la recherche de la page de la saison du club. */
   const fillUrl = $derived(label && title ? `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(`${label.replace("/", "–")} ${title.replace(/ F\.C\.$/, "")} season`)}` : null);
 
@@ -290,7 +288,7 @@
     <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 p-4 sm:flex sm:flex-row sm:items-center sm:gap-4 sm:p-6">
       <div class="row-span-2 grid size-14 shrink-0 place-items-center rounded-lg bg-surface/80 p-1.5 max-sm:[&_img]:!size-11 max-sm:[&_svg]:!size-11 sm:row-span-1 sm:size-24 sm:rounded-xl sm:p-2"><Logo club={logo} size={72} /></div>
       <div class="contents min-w-0 sm:block">
-        <h1 class="text-3xl font-extrabold leading-tight tracking-tight text-balance sm:text-6xl sm:leading-none">{name}</h1>
+        <h1 class="text-3xl font-extrabold leading-tight tracking-tight text-balance sm:text-6xl sm:leading-none" onclick={(e) => { if (e.detail === 3) { if (tab !== "squad") return; setMode(mode === "fut" ? "list" : "fut"); } }}>{name}</h1>
         {#if sub}<p class="mt-1 hidden text-muted sm:block">{sub}</p>{/if}
         <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted sm:mt-2 sm:gap-x-4 sm:gap-y-1">
           <span class="flex items-center gap-1.5 font-medium text-fg"><Flag code={flag} label={country} /> {country}</span>
@@ -455,6 +453,8 @@
 
         {#if !shown.length}
           <p class="card mt-4 p-4 text-muted">{t("sqNoMatch")}</p>
+        {:else if mode === "fut"}
+          <SquadCards rows={shown} club={logo} />
         {:else if mode === "list"}
           <div class="mt-4">
           <div class="card gap-x-8 p-4 sm:p-5 xl:columns-2">
@@ -511,13 +511,6 @@
           </div>
         {/if}
 
-        {/if}
-
-        {#if tab !== "stats"}
-          <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <button type="button" class="link" onclick={exportCsv}>{t("dlCsv")} ({shown.length})</button>
-            <a class="link" href={RELEASES_URL} target="_blank" rel="noopener">{t("dlAll")}</a>
-          </p>
         {/if}
 
         <!-- Sources de cet effectif -->

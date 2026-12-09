@@ -19,6 +19,7 @@
   import ClubsMap, { type MapStop } from "../components/ClubsMap.svelte";
   import CoachCareer from "../components/CoachCareer.svelte";
   import { coachData, currentJob } from "../lib/coach";
+  import PlayerCard from "../components/PlayerCard.svelte";
   import PlayerNow from "../components/PlayerNow.svelte";
   import PlayerStats from "../components/PlayerStats.svelte";
   import Spinner from "../components/Spinner.svelte";
@@ -213,8 +214,8 @@
 
   // Quatre vues : Profil (faits, saison, derniers matchs), Parcours (clubs puis sélections), Statistiques et Palmarès. L'onglet est dans l'adresse (`?tab=`) : partageable, et le retour du navigateur le restitue.
   // Une vue sans donnée n'a pas d'onglet ; le palmarès se charge à part (PlayerHonours) et signale par `honoursHas` s'il a quelque chose à montrer.
-  type Tab = "profile" | "coach" | "path" | "stats" | "honours";
-  const TAB_LABEL: Record<Tab, string> = { profile: "plProfile", coach: "coachRole", path: "tlTitle", stats: "plStats", honours: "honours" };
+  type Tab = "profile" | "coach" | "path" | "stats" | "honours" | "card";
+  const TAB_LABEL: Record<Tab, string> = { profile: "plProfile", coach: "coachRole", path: "tlTitle", stats: "plStats", honours: "honours", card: "cardTitle" };
   const job = $derived(d?.coach ? currentJob(d.coach) : null);
   const retired = $derived(!!d && d.p.last !== d.p.latest);
   let honoursHas = $state(false);
@@ -222,6 +223,7 @@
   const tabs = $derived<Tab[]>(["profile", ...(d?.coach ? (["coach"] as Tab[]) : []), "path", ...(d?.statClub.length ? (["stats"] as Tab[]) : []), ...(honoursHas ? (["honours"] as Tab[]) : [])]);
   const tab = $derived.by<Tab>(() => {
     const want = route.query.get("tab") as Tab | null;
+    if (want === "card") return "card";                                                                  // onglet caché (œuf de Pâques) : pas dans la liste, atteint par trois clics sur le nom
     return want && tabs.includes(want) ? want : d?.coach && job && retired ? "coach" : "profile";      // entraîneur en poste : on arrive sur ce qu'il fait aujourd'hui
   });
   const setTab = (v: Tab) => {
@@ -251,7 +253,7 @@
           onerror={() => (photoFailed = true)} />
       {/if}
       <div class="min-w-0 flex-1">
-        <h1 class="max-sm:pr-20 text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{d.p.name}</h1>
+        <h1 class="max-sm:pr-20 text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl" onclick={(e) => { if (e.detail === 3) setTab("card"); }}>{d.p.name}</h1>
         {#if d.profile?.full_name && fold(d.profile.full_name) !== fold(d.p.name)}<p class="mt-0.5 text-sm text-muted max-sm:truncate max-sm:pr-20">{d.profile.full_name}</p>{/if}
         {#if job && retired}
           <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base">
@@ -313,6 +315,12 @@
           {/each}
         </ul>
       {/if}
+    </div>
+  {/if}
+
+  {#if tab === "card"}
+    <div role="tabpanel" id="ppanel-card" aria-label={t("cardTitle")}>
+      <PlayerCard pkey={key} name={d.p.name} flag={d.p.flag} photo={photoFailed ? null : d.profile?.photo_url ?? null} club={home?.club ?? null} onclose={() => setTab("profile")} />
     </div>
   {/if}
 
