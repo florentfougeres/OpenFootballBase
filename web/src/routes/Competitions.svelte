@@ -6,7 +6,7 @@
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
   import { AREA, CONFS, confOf } from "../lib/confed";
-  import { NATIONAL, NATIONAL_ORDER, PLACE, bareName, isNational, type NationalGroup } from "../lib/ofcomps";
+  import { NATIONAL, NATIONAL_ORDER, bareName, isNational, placeFor, type NationalGroup } from "../lib/ofcomps";
   import Crumbs from "../components/Crumbs.svelte";
   import CompetitionCard from "../components/CompetitionCard.svelte";
   import Icon, { type IconName } from "../components/Icon.svelte";
@@ -30,8 +30,8 @@
   });
   const label = (c: Row) => NATIONAL[c.code as string]?.[app.lang] ?? bareName((c.name as string | undefined) ?? (c.code as string).slice(3));
   /** Pays d'une compétition « OF:* » : nom localisé et drapeau. */
-  const placeOf = (c: Row) => { const k = PLACE[c.code as string]?.country; return k ? nationalTeam(k) : null; };
-  const others = $derived((of.data ?? []).filter((c) => !isNational(c.code as string) && !PLACE[c.code as string]).sort((a, b) => label(a).localeCompare(label(b), app.lang)));
+  const placeOf = (c: Row) => { const k = placeFor(c.code as string)?.country; return k ? nationalTeam(k) : null; };
+  const others = $derived((of.data ?? []).filter((c) => !isNational(c.code as string) && !placeFor(c.code as string)).sort((a, b) => label(a).localeCompare(label(b), app.lang)));
   const nationalGroups = $derived((["finals", "qualifying", "friendly"] as NationalGroup[]).map((g) => ({
     g, icon: (g === "finals" ? "trophy" : g === "qualifying" ? "target" : "ball") as IconName,
     items: NATIONAL_ORDER.filter((k) => NATIONAL[k].group === g).map((k) => (of.data ?? []).find((c) => c.code === k)).filter((c): c is Row => !!c),
@@ -53,7 +53,7 @@
       const items: Item[] = countries.filter((c) => c.conf === conf).flatMap((g) => g.comps.map((x: any): Item =>
         ({ kind: "ours", key: x.code, area: isArea(g.code), country: g.name, level: x.level, x, countryCode: g.code })));
       for (const c of of.data ?? []) {
-        const pl = PLACE[c.code as string];
+        const pl = placeFor(c.code as string);
         if (pl?.conf !== conf) continue;
         const nt = placeOf(c);
         items.push({ kind: "of", key: c.code as string, area: !pl.country, country: nt?.name ?? "", level: pl.level, row: c });

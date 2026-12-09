@@ -8,6 +8,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 
 ## Site and tooling
 
+### 2026-12-09
+- Competitions page: new competitions coming from the data (lower divisions and national cups) are filed under their country from their code, instead of "Other".
+
 ### 2026-12-08
 - About page: says that the data scripts and the interface are developed with Claude Code (and the Impeccable skill), that this can introduce errors, and links to the repositories.
 - About page and documentation brought up to date: all sources (Wikipedia in several languages, Wikidata, OpenFootball), what the data covers since 2000, inferred squads, images and maps; no season is described as frozen any more.

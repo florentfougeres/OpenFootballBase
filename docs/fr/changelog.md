@@ -8,6 +8,9 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 
 ## Site et outils
 
+### 2026-12-09
+- Page Compétitions : les nouvelles compétitions venues des données (divisions inférieures et coupes nationales) sont rangées sous leur pays d'après leur code, au lieu de « Autres ».
+
 ### 2026-12-08
 - Page À propos : elle indique que les scripts de données et l'interface sont développés avec Claude Code (et le skill Impeccable), que cela peut être source d'erreurs, et renvoie aux dépôts.
 - Page À propos et documentation remises à jour : toutes les sources (Wikipedia en plusieurs langues, Wikidata, OpenFootball), ce que couvrent les données depuis 2000, les effectifs déduits, les images et les cartes ; plus aucune saison n'est présentée comme figée.
