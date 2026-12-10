@@ -14,7 +14,6 @@
   import Trophy from "../components/Trophy.svelte";
     import Badge from "../components/Badge.svelte";
   import LeagueTrends from "../components/LeagueTrends.svelte";
-  import LeagueSummary from "../components/LeagueSummary.svelte";
   import LeagueClubs from "../components/LeagueClubs.svelte";
   import Segmented from "../components/Segmented.svelte";
 
@@ -22,7 +21,6 @@
   import Results from "../components/Results.svelte";
   let resPicked = $state<string | null>(null);
   let resSeasons = $state<string[]>([]);
-  let covered = $state<number | null>(null);          // clubs présents dans le classement du championnat (null : pas encore lu)
   // Palmarès par saison : en cartes d'écussons ou en liste, au choix (mémorisé dans le navigateur).
   const VIEW_KEY = "openfootballbase.honoursView";
   let honoursView = $state<"cards" | "list">((() => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "cards"; } catch { return "cards"; } })());
@@ -31,8 +29,6 @@
   const hasMatches = resource(async () => (app.has.match ? ((await q(`SELECT count(*) AS n FROM match WHERE competition = ?`, [code]))[0]?.n as number) > 0 : false));
   const current = $derived(code);                                    // changer de saison ne change pas de compétition : l'onglet choisi reste
   $effect(() => { current; chosen = null; });
-  let sub = $state<"standings" | "clubs">("clubs");              // sous-onglet de la saison : classement et résultats, ou clubs en chiffres
-  $effect(() => { code; sub = "clubs"; });
   const comp = $derived(app.comps.get(code));
   const country = $derived(countryOf(comp?.country_code));
 
@@ -125,10 +121,7 @@
     <Spinner />
   {:else}
     {#if seasons.data && label && view === "season"}
-    <Segmented class="mt-5" label={t("lgView")} idPrefix="lg" value={sub} onselect={(v) => (sub = v as typeof sub)} items={[{ key: "clubs", label: t("compClubs") }, { key: "standings", label: t("lgStandings") }]} />
-    {#if sub === "clubs"}
-      {#if clubs.data}<LeagueClubs {code} season={label} clubs={clubs.data} home={isArea(comp.country_code) ? null : country.flag} />{:else}<Spinner />{/if}
-    {:else}
+    <!-- Saison, pour toute compétition (championnat, coupe d'Europe, coupe nationale) : le vainqueur puis les clubs en chiffres. Le classement et les matchs sont dans l'onglet Résultats. -->
     {#if winnersOfSeason.length}
       <p class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-accent-soft px-4 py-3">
         <span class="flex items-center gap-1.5 text-sm font-semibold text-accent"><Trophy size={18} />{t("honoursWinner")} {label}</span>
@@ -138,25 +131,7 @@
         {/each}
       </p>
     {/if}
-    <LeagueSummary {code} season={label} bind:covered />
-    {#if covered != null && clubs.data && (covered === 0 || covered < clubs.data.length)}
-    <h2 class="mt-7 mb-3 text-xl font-bold">{t("clubsOfSeason")} {label}</h2>
-      <ul class="card grid grid-cols-1 overflow-hidden sm:grid-cols-2 xl:grid-cols-3">
-        {#each clubs.data as r (r.club)}
-          <li class="border-b border-line/40">
-            <a class="row h-full" href={href("club", enc(r.club), seasonSlug(label))}>
-              <Logo club={r.c} size={32} />
-              <span class="min-w-0 flex-1 truncate font-semibold">{clubName(r.c)}</span>
-              {#if !r.players}<Badge kind="warn">{r.known_gap_reason ? t("gap") : t("unresolved")}</Badge>{/if}
-              <span class="shrink-0 text-muted" aria-hidden="true">›</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {:else if clubs.loading && !clubs.data}
-      <Spinner />
-    {/if}
-    {/if}
+    {#if clubs.data}<LeagueClubs {code} season={label} clubs={clubs.data} home={isArea(comp.country_code) ? null : country.flag} />{:else}<Spinner />{/if}
     {/if}
 
     {#if view === "stats" && label}{#key code}<LeagueTrends {code} season={label} />{/key}{/if}
