@@ -9,6 +9,7 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 ## Site and tooling
 
 ### 2026-12-10
+- Tests: the site now has unit tests (`npm test`, Vitest, run by the CI) for the pure logic of `web/src/lib` (line-up address, formations, formats, trends). They found two bugs, fixed: a shared line-up link with a malformed `%` made the line-up builder fail, and a Wikipedia title containing `?` or `#` produced a broken link.
 - Competition page, Season tab: the same for every competition (leagues, European cups, domestic cups): the season's winner, then the clubs table (squad, age, foreign players, estimated value). The standings and matches stay in the Results tab, so the Clubs / Standings switch and the standings summary of the Season tab are gone.
 - Player page, Honours tab: individual awards are listed one by one under their own name (a 2020 FIFPRO or UEFA team selection was shown as a "Ballon d'Or" ranking). Value tab: the matches and goals columns now show the season's own figures instead of a rolling window.
 

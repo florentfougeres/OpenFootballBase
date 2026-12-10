@@ -1,6 +1,6 @@
 import { app, isArea, startYear, t, type Row } from "./app.svelte";
 
-export const wikiUrl = (lang: string, title: string) => `https://${lang}.wikipedia.org/wiki/${encodeURI(String(title).replace(/ /g, "_"))}`;
+export const wikiUrl = (lang: string, title: string) => `https://${lang}.wikipedia.org/wiki/${encodeURI(String(title).replace(/ /g, "_")).replace(/\?/g, "%3F").replace(/#/g, "%23")}`;       // encodeURI laisse « ? » et « # » : ils couperaient le titre
 export const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
 export const commonsLogo = (url?: string | null) => (url ? url + (url.includes("?") ? "&" : "?") + "width=200" : null);
 

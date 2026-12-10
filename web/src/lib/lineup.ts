@@ -306,6 +306,8 @@ export function encodeLineup(l: Lineup): string {
   qs.set("st", encodeStyle(l.style));
   return qs.toString();
 }
+/** Un lien partagé peut contenir un « % » mal formé : on garde le texte tel quel plutôt que de faire échouer toute la composition. */
+const safeDecode = (x: string) => { try { return decodeURIComponent(x); } catch { return x; } };
 export function decodeLineup(qs: URLSearchParams): Lineup | null {
   const f = qs.get("f");
   if (!f || !FORMATIONS[f]) return null;
@@ -316,7 +318,7 @@ export function decodeLineup(qs: URLSearchParams): Lineup | null {
     style: decodeStyle(qs.get("st")),
     tag: TAGS.find((x) => x === qs.get("g")) ?? (o?.includes("n") ? "nat" : "none"),          // « n » : anciens liens avec les nationalités
     opts: o === null ? defaultOptions() : Object.fromEntries(FLAGS.map(([k, c]) => [k, o.includes(c)])) as unknown as Options,
-    players: FORMATIONS[f].map((_, i) => (raw[i] ? decodeURIComponent(raw[i]) : null)),
+    players: FORMATIONS[f].map((_, i) => (raw[i] ? safeDecode(raw[i]) : null)),
     nums: FORMATIONS[f].map((_, i) => { const n = parseInt(nums[i] ?? "", 10); return n >= 0 && n <= 99 ? n : null; }),
   };
 }

@@ -9,6 +9,7 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 ## Site et outils
 
 ### 2026-12-10
+- Tests : le site a maintenant des tests unitaires (`npm test`, Vitest, lancés par la CI) pour la logique pure de `web/src/lib` (adresse d'une composition, formations, formats, tendances). Ils ont révélé deux bugs, corrigés : un lien de composition partagé avec un « % » mal formé faisait échouer le créateur de composition, et un titre Wikipédia contenant `?` ou `#` donnait un lien cassé.
 - Page d'une compétition, onglet Saison : identique pour toutes les compétitions (championnats, coupes d'Europe, coupes nationales) : le vainqueur de la saison, puis le tableau des clubs (effectif, âge, étrangers, valeur estimée). Le classement et les matchs restent dans l'onglet Résultats : le sélecteur Clubs / Classement et le résumé du classement de l'onglet Saison disparaissent.
 - Fiche joueur, onglet Palmarès : les distinctions individuelles sont listées une par une sous leur propre nom (une sélection FIFPRO ou UEFA de 2020 apparaissait comme un classement « Ballon d'Or »). Onglet Valeur : les colonnes matchs et buts montrent les chiffres de la saison elle-même, plus une fenêtre glissante.
 
