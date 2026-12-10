@@ -8,6 +8,9 @@ Les releases de données (`Data X.Y.Z`) sont listées dans le [changelog du dép
 
 ## Site et outils
 
+### 2026-12-10
+- Fiche joueur, onglet Palmarès : les distinctions individuelles sont listées une par une sous leur propre nom (une sélection FIFPRO ou UEFA de 2020 apparaissait comme un classement « Ballon d'Or »). Onglet Valeur : les colonnes matchs et buts montrent les chiffres de la saison elle-même, plus une fenêtre glissante.
+
 ### 2026-12-09
 - Fiche joueur : les totaux de carrière (matchs, buts) montrent leur détail sous le chiffre (« 1001 clubs + 208 sélection »), ce qui explique l'écart avec l'onglet Statistiques, dont les vues par club ne comptent que les clubs.
 - Fiche joueur, onglet Statistiques : la vue « Par club » est un seul tableau. Les passages et leurs saisons partagent les mêmes colonnes (matchs, buts, puis une colonne par compétition) : les chiffres s'alignent et se lisent en colonne, la couleur ne sert qu'à nommer la colonne. Le résumé par compétition devient quatre tuiles aux gros chiffres. Sur téléphone les colonnes de compétition ne montrent que les buts.

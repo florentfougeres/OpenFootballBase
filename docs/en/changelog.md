@@ -8,6 +8,9 @@ Data releases (`Data X.Y.Z`) are listed in the [data repository's changelog](htt
 
 ## Site and tooling
 
+### 2026-12-10
+- Player page, Honours tab: individual awards are listed one by one under their own name (a 2020 FIFPRO or UEFA team selection was shown as a "Ballon d'Or" ranking). Value tab: the matches and goals columns now show the season's own figures instead of a rolling window.
+
 ### 2026-12-09
 - Player page: the career totals (matches, goals) now show their split under the figure ("1001 clubs + 208 national team"), which explains the gap with the Statistics tab, where the club views count clubs only.
 - Player page, Statistics tab: the "By club" view is now one table. Stints and their seasons share the same columns (matches, goals, then one column per competition), so numbers line up and read down a column; the colour only names the column. The competition summary became four tiles with large figures. On a phone the competition columns show goals only.

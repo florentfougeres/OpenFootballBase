@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app, href, enc, t } from "../lib/app.svelte";
+  import { AWARDS, awardName } from "../lib/awards";
   import { q } from "../lib/db";
   import { resource } from "../lib/resource.svelte";
   import { compKind, compName, nationalTeam, titleYear } from "../lib/format";
@@ -35,7 +36,7 @@
     const national = app.has.national_title
       ? await q(`SELECT competition, year, team FROM national_title WHERE ${id ? "player_qid = ?" : "player_qid IS NULL AND player_name = ?"} ORDER BY year DESC`, [id ?? key.replace(/^name:/, "")])
       : [];
-    const awards = id && app.has.award ? await q(`SELECT year, rank, club_name, points FROM award WHERE player_qid = ? ORDER BY year`, [id]) : [];
+    const awards = id && app.has.award ? await q(`SELECT award, year, rank, club_name, points FROM award WHERE player_qid = ? ORDER BY year`, [id]) : [];
     return { titles, awards, national };
   });
   const NAT_ORDER = ["WORLD_CUP", "EURO", "COPA_AMERICA", "AFCON", "ASIAN_CUP", "GOLD_CUP", "CONFEDERATIONS_CUP"];
@@ -61,10 +62,20 @@
     return [...(data.data?.titles ?? [])].sort((a, b) => lvl(a.competition) - lvl(b.competition) || (app.comps.get(a.competition)?.level ?? 9) - (app.comps.get(b.competition)?.level ?? 9) || b.years.length - a.years.length);
   });
   const total = $derived(sorted.reduce((n, g) => n + g.years.length, 0));
-  const wins = $derived((data.data?.awards ?? []).filter((a) => a.rank === 1));
-  const podium = $derived((data.data?.awards ?? []).filter((a) => a.rank === 2 || a.rank === 3));
-  const winYears = $derived(wins.map((a) => a.year as number).sort((x, y) => y - x));
-  const more = $derived(winYears.length > 4 || (wins.length > 0 && podium.length > 0));
+  // Une ligne par distinction (la table `award` les contient toutes, pas seulement le Ballon d'Or), dans l'ordre du catalogue.
+  const byAward = $derived.by(() => {
+    const m = new Map<string, any[]>();
+    for (const a of data.data?.awards ?? []) m.set(a.award, [...(m.get(a.award) ?? []), a]);
+    const order = Object.keys(AWARDS);
+    return [...m].sort(([x], [y]) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99)).map(([code, rows]) => {
+      const kind = AWARDS[code]?.kind ?? "rank";
+      const wins = kind === "rank" ? rows.filter((r) => r.rank === 1) : rows;                 // équipe type : chaque sélection compte, le rang n'est que l'ordre de la liste
+      const years = wins.map((r) => r.year as number).sort((x, y) => y - x);
+      const podium = kind === "rank" ? rows.filter((r) => r.rank === 2 || r.rank === 3) : [];
+      const ranked = kind === "rank" && !wins.length ? rows.filter((r) => r.rank > 3) : [];
+      return { code, kind, name: awardName(code, app.lang), count: wins.length, years, podium, ranked, more: years.length > 4 || (wins.length > 0 && podium.length > 0) };
+    });
+  });
   const KINDS = ["league", "cup", "intl"] as const;
   const ord = (n: number) => (app.lang === "fr" ? `${n}e` : n === 2 ? "2nd" : "3rd");
   const season = (y: number) => `${y}/${String(y + 1).slice(2)}`;
@@ -99,25 +110,27 @@
     {#if data.data.awards.length}
       <h3 class="mt-4 px-5 text-xs font-semibold uppercase tracking-wide text-muted">{t("honoursIndividual")}</h3>
       <ul class="divide-y divide-line/40 px-5">
-        <li class="py-2.5">
-          <details class="group">
-            <summary class="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
-              <span class="display w-8 text-2xl font-bold tabular-nums">{wins.length || ""}</span>
-              <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted"><Trophy size={18} /></span>
-              <span class="min-w-0 flex-1">
-                <a class="block truncate font-semibold no-underline hover:text-accent" href={href("ballon-dor")}>{t("balloon")}</a>
-                <span class="block truncate text-xs tabular-nums text-muted">{#if wins.length}{winYears.slice(0, 4).join(", ")}{winYears.length > 4 ? " …" : ""}{:else}{t("balloonRanked")} : {data.data.awards.map((a) => `${a.year} (${a.rank})`).join(", ")}{/if}</span>
-              </span>
-              {#if more}<span class="text-muted transition group-open:rotate-90" aria-hidden="true">›</span>{/if}
-            </summary>
-            {#if more}
-              <p class="mt-1.5 pl-[4.75rem] text-sm leading-relaxed tabular-nums text-muted">
-                {#if winYears.length > 4}<span class="block">{winYears.join(", ")}</span>{/if}
-                {#if podium.length}<span class="block">{t("podium")} : {podium.map((a) => `${a.year} (${ord(a.rank)})`).join(", ")}</span>{/if}
-              </p>
-            {/if}
-          </details>
-        </li>
+        {#each byAward as g (g.code)}
+          <li class="py-2.5">
+            <details class="group">
+              <summary class="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                <span class="display w-8 text-2xl font-bold tabular-nums">{g.count || ""}</span>
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted"><Trophy size={18} /></span>
+                <span class="min-w-0 flex-1">
+                  <a class="block truncate font-semibold no-underline hover:text-accent" href={g.code === "BALLON_DOR" ? href("ballon-dor") : href("award", g.code)}>{g.name}</a>
+                  <span class="block truncate text-xs tabular-nums text-muted">{#if g.count}{g.years.slice(0, 4).join(", ")}{g.years.length > 4 ? " …" : ""}{:else}{t("balloonRanked")} : {g.ranked.concat(g.podium).map((a) => `${a.year} (${a.rank})`).join(", ")}{/if}</span>
+                </span>
+                {#if g.more}<span class="text-muted transition group-open:rotate-90" aria-hidden="true">›</span>{/if}
+              </summary>
+              {#if g.more}
+                <p class="mt-1.5 pl-[4.75rem] text-sm leading-relaxed tabular-nums text-muted">
+                  {#if g.years.length > 4}<span class="block">{g.years.join(", ")}</span>{/if}
+                  {#if g.podium.length}<span class="block">{t("podium")} : {g.podium.map((a) => `${a.year} (${ord(a.rank)})`).join(", ")}</span>{/if}
+                </p>
+              {/if}
+            </details>
+          </li>
+        {/each}
       </ul>
     {/if}
 

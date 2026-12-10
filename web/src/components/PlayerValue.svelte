@@ -17,6 +17,16 @@
     }
     return by;
   });
+  /** Matchs et buts de la saison elle-même (toutes compétitions) : la colonne `apps_recent` du modèle est une fenêtre glissante sur plusieurs saisons, pas ce que le joueur a fait cette saison-là. */
+  const played = $derived.by(() => {
+    const by = new Map<string, { apps: number; goals: number }>();
+    for (const r of stats) {
+      const e = by.get(r.season as string) ?? { apps: 0, goals: 0 };
+      e.apps += Number(r.apps ?? 0); e.goals += Number(r.goals ?? 0);
+      by.set(r.season as string, e);
+    }
+    return by;
+  });
   /** Un point par saison : la valeur à la fin de la saison (30 juin), ou aujourd'hui pour la saison en cours. */
   const points = $derived(rows.map((r) => {
     const end = new Date(parseInt(String(r.season).slice(0, 4), 10) + 1, 5, 30), now = new Date();
@@ -43,7 +53,7 @@
         {#each [...rows].reverse() as r (r.season)}
           <tr class="border-t border-line">
             <td class="py-1.5 pr-3">{r.season}</td><td class="px-3 py-1.5 text-right font-bold">{money(Number(r.value_eur), app.lang)}</td><td class="px-3 py-1.5 text-right">{r.value_index}</td>
-            <td class="px-3 py-1.5 text-right">{r.age != null ? num(Number(r.age)) : ""}</td><td class="px-3 py-1.5 text-right">{r.apps_recent}</td><td class="py-1.5 pl-3 text-right">{r.goals_recent}</td>
+            <td class="px-3 py-1.5 text-right">{r.age != null ? num(Number(r.age)) : ""}</td><td class="px-3 py-1.5 text-right">{played.get(r.season as string)?.apps ?? "–"}</td><td class="py-1.5 pl-3 text-right">{played.get(r.season as string)?.goals ?? "–"}</td>
           </tr>
         {/each}
       </tbody>
