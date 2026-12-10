@@ -14,6 +14,7 @@
   import { pageLink } from "../lib/share";
   import Segmented from "../components/Segmented.svelte";
   import Sheet from "../components/Sheet.svelte";
+  import { better, feeLabel, feeTip, shortDate } from "../lib/transfer";
   import Flag from "../components/Flag.svelte";
   import Logo from "../components/Logo.svelte";
   import Spinner from "../components/Spinner.svelte";
@@ -174,7 +175,23 @@
     };
     const from = await where(arrivals.map((r: Row) => r.key), prev.season);
     const dest = await where(departures.map((r: Row) => r.key as string), lbl);
-    return { prev: prev.season, arrivals, departures, kept, from, dest };
+    // Listes de transferts de Wikipédia : le prix des arrivées et des départs que l'on connaît déjà, et les autres mouvements du club cette saison-là.
+    const feeIn = new Map<string, Row>(), feeOut = new Map<string, Row>(), others = new Map<string, Row>();
+    if (app.has.transfer) {
+      const arrivalKeys = new Set(arrivals.map((r: Row) => r.key)), departureKeys = new Set(departures.map((r: Row) => r.key));
+      const rows = await q(`SELECT COALESCE(player_qid, 'name:' || player) AS key, player_name, kind, moved_on, from_club, from_club_key, to_club, to_club_key, fee_kind, fee_amount, fee_currency, fee_eur
+        FROM transfer WHERE season = ? AND (to_club_key = ? OR from_club_key = ?) AND from_club IS DISTINCT FROM to_club AND (from_club_key IS NULL OR from_club_key <> to_club_key) ORDER BY moved_on NULLS LAST, player_name`, [lbl, tt, tt]);
+      for (const r of rows) {
+        const incoming = r.to_club_key === tt, key = r.key as string | null;
+        if (key && incoming && arrivalKeys.has(key)) feeIn.set(key, better(feeIn.get(key), r));
+        else if (key && !incoming && departureKeys.has(key)) feeOut.set(key, better(feeOut.get(key), r));
+        else {
+          const id = `${incoming ? "in" : "out"}|${key ?? r.player_name}|${incoming ? r.from_club : r.to_club}`;
+          others.set(id, { ...better(others.get(id), r), incoming });
+        }
+      }
+    }
+    return { prev: prev.season, arrivals, departures, kept, from, dest, feeIn, feeOut, others: [...others.values()] };
   });
   const mv = $derived(moves.data);
 
@@ -414,33 +431,65 @@
           {:else if moves.loading && !mv}
             <Spinner />
           {:else if mv}
-            {#snippet person(r: Row, other: Row | undefined, rel: string)}
+            {#snippet feeChip(f: Row | undefined)}
+              {#if f && feeLabel(f)}<span class="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold tabular-nums {f.fee_kind === 'fee' ? 'text-fg' : 'text-muted'}" title={feeTip(f)}>{feeLabel(f)}</span>{/if}
+            {/snippet}
+            {#snippet person(r: Row, other: Row | undefined, rel: string, fee?: Row)}
               <li class="grid min-h-12 grid-cols-[1fr_auto] items-center gap-3 py-2.5">
                 <span class="flex min-w-0 items-center gap-2">
                   <Flag code={r.nat_flag} label={r.nationality} />
                   <a class="truncate font-medium hover:text-accent hover:underline" href={href("player", enc(r.key))}>{r.player}</a>
                   {#if r.position}<span class="shrink-0 text-xs text-muted">{r.position}</span>{/if}
                 </span>
+                <span class="flex min-w-0 items-center justify-end gap-2">
                 {#if other}
                   <span class="flex min-w-0 items-center gap-1.5 text-sm text-muted"><span class="hidden sm:inline">{rel}</span><Logo club={clubOf(other.club)} size={18} />
                     <a class="truncate hover:text-accent hover:underline" href={href("club", enc(other.club), seasonSlug(rel === t("mvFrom") ? mv.prev : label ?? ""))}>{clubName(clubOf(other.club))}</a></span>
                 {/if}
+                {@render feeChip(fee)}
+                </span>
               </li>
             {/snippet}
             <p class="text-sm text-muted">{mv.prev} → {label}, <strong class="text-fg">{mv.kept}</strong> {t("mvKept")}</p>
             <div class="mt-3 grid gap-4 xl:grid-cols-2">
               <section class="card p-4" aria-labelledby="mv-in">
                 <h2 id="mv-in" class="mb-1 flex items-baseline gap-2 border-b border-line/60 pb-2 text-lg font-bold text-accent">{t("mvArrivals")} <span class="display text-base font-semibold">{mv.arrivals.length}</span></h2>
-                {#if mv.arrivals.length}<ul class="divide-y divide-line/40">{#each mv.arrivals as r (r.key)}{@render person(r, mv.from.get(r.key), t("mvFrom"))}{/each}</ul>
+                {#if mv.arrivals.length}<ul class="divide-y divide-line/40">{#each mv.arrivals as r (r.key)}{@render person(r, mv.from.get(r.key), t("mvFrom"), mv.feeIn.get(r.key))}{/each}</ul>
                 {:else}<p class="py-2 text-sm text-muted">{t("mvNone")}</p>{/if}
               </section>
               <section class="card p-4" aria-labelledby="mv-out">
                 <h2 id="mv-out" class="mb-1 flex items-baseline gap-2 border-b border-line/60 pb-2 text-lg font-bold text-warn">{t("mvDepartures")} <span class="display text-base font-semibold">{mv.departures.length}</span></h2>
-                {#if mv.departures.length}<ul class="divide-y divide-line/40">{#each mv.departures as r (r.key)}{@render person(r, mv.dest.get(r.key), t("mvTo"))}{/each}</ul>
+                {#if mv.departures.length}<ul class="divide-y divide-line/40">{#each mv.departures as r (r.key)}{@render person(r, mv.dest.get(r.key), t("mvTo"), mv.feeOut.get(r.key))}{/each}</ul>
                 {:else}<p class="py-2 text-sm text-muted">{t("mvNone")}</p>{/if}
               </section>
             </div>
-            <p class="mt-3 text-sm text-muted">{t("mvNote")}</p>
+            {#if mv.others.length}
+              <details class="card mt-4 p-4">
+                <summary class="flex cursor-pointer items-baseline gap-2 text-lg font-bold">{t("trListed")} <span class="display text-base font-semibold">{mv.others.length}</span></summary>
+                <p class="mt-2 text-sm text-muted">{t("trListedNote")}</p>
+                <ul class="mt-1 divide-y divide-line/40">
+                  {#each mv.others as r (r.incoming + "|" + (r.key ?? r.player_name) + "|" + r.from_club + "|" + r.to_club)}
+                    {@const otherName = r.incoming ? r.from_club : r.to_club}
+                    {@const otherKey = r.incoming ? r.from_club_key : r.to_club_key}
+                    <li class="grid min-h-12 grid-cols-[1fr_auto] items-center gap-3 py-2.5">
+                      <span class="flex min-w-0 items-baseline gap-2">
+                        <span class="shrink-0 text-xs font-bold {r.incoming ? 'text-accent' : 'text-warn'}">{r.incoming ? t("mvArrivals") : t("mvDepartures")}</span>
+                        {#if r.key}<a class="truncate font-medium hover:text-accent hover:underline" href={href("player", enc(r.key))}>{r.player_name}</a>
+                        {:else}<span class="truncate font-medium">{r.player_name}</span>{/if}
+                        {#if r.moved_on}<span class="hidden shrink-0 text-xs text-muted sm:inline">{shortDate(r.moved_on)}</span>{/if}
+                      </span>
+                      <span class="flex min-w-0 items-center justify-end gap-2 text-sm text-muted">
+                        <span class="hidden sm:inline">{r.incoming ? t("mvFrom") : t("mvTo")}</span>
+                        {#if otherKey}<Logo club={clubOf(otherKey)} size={18} /><a class="truncate hover:text-accent hover:underline" href={href("club", enc(otherKey), seasonSlug(r.incoming ? mv.prev : label ?? ""))}>{clubName(clubOf(otherKey))}</a>
+                        {:else}<span class="truncate">{otherName}</span>{/if}
+                        {@render feeChip(r)}
+                      </span>
+                    </li>
+                  {/each}
+                </ul>
+              </details>
+            {/if}
+            <p class="mt-3 text-sm text-muted">{t("mvNote")}{#if app.has.transfer} {t("trPrices")}{/if}</p>
           {/if}
         {:else}
         {#if partial}

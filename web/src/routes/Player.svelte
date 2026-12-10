@@ -24,6 +24,7 @@
   import PlayerNow from "../components/PlayerNow.svelte";
   import PlayerStats from "../components/PlayerStats.svelte";
   import PlayerValue from "../components/PlayerValue.svelte";
+  import PlayerTransfers from "../components/PlayerTransfers.svelte";
   import Spinner from "../components/Spinner.svelte";
   import ViewToggle from "../components/ViewToggle.svelte";
   import WikiButton from "../components/WikiButton.svelte";
@@ -77,7 +78,10 @@
     }
     // Indice de valeur (bêta) : une ligne par saison, absent pour un joueur sans match de club depuis 2000-01.
     const value = app.has.player_value ? await q(`SELECT season, value_index, value_eur, age, apps_recent, goals_recent FROM player_value WHERE COALESCE(player_qid, 'name:' || player) = ? ORDER BY season`, [key]) : [];
-    return { p, birth, profile, career, national: page(national, aliases), statClub, statNat: page(statNat, aliases), statSources, urls, coach, external, value };
+    // Transferts lus dans les listes de Wikipédia (avec leur prix quand la page en donne un) : un bloc sous le parcours, absent pour un joueur qu'elles ne citent pas.
+    const transfers = app.has.transfer ? await q(`SELECT season, transfer_window, kind, moved_on, from_club, from_club_key, to_club, to_club_key, fee_kind, fee_amount, fee_currency, fee_eur
+      FROM transfer WHERE COALESCE(player_qid, 'name:' || player) = ? AND from_club IS DISTINCT FROM to_club AND (from_club_key IS NULL OR from_club_key <> to_club_key) ORDER BY season, moved_on NULLS LAST, from_club`, [key]) : [];
+    return { p, birth, profile, career, national: page(national, aliases), statClub, statNat: page(statNat, aliases), statSources, urls, coach, external, value, transfers };
   });
   const d = $derived(res.data);
   const statRows = $derived((d?.statClub ?? []).map((r: any) => ({ ...r, club: loanClub(String(r.club ?? ""), t("loanTag")) })));
@@ -395,6 +399,7 @@
   {:else}
     <p class="mt-6 text-muted">{t("noCareer")}</p>
   {/if}
+  {#if d.transfers.length}<PlayerTransfers rows={d.transfers} />{/if}
   </div>
   {/if}
 
