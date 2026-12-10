@@ -6,14 +6,16 @@ const fee = (over: Record<string, unknown>) => ({ fee_kind: "fee", fee_amount: 1
 
 describe("transfer fees", () => {
   beforeEach(() => { app.lang = "en"; });
-  it("writes the published amount in its own currency", () => {
-    expect(feeLabel(fee({}))).toBe("£12m");
+  it("shows euros: converted when the list uses another currency", () => {
+    expect(feeLabel(fee({}))).toBe("€14m");
+    expect(feeLabel(fee({ fee_eur: null }))).toBe("£12m");
     expect(feeLabel(fee({ fee_amount: 750_000, fee_currency: "EUR" }))).toBe("€750k");
     expect(feeLabel(fee({ fee_amount: 2_500_000, fee_currency: "EUR" }))).toBe("€2.5m");
   });
   it("puts the unit after the number in French", () => {
     app.lang = "fr";
     expect(feeLabel(fee({ fee_amount: 30_000_000, fee_currency: "EUR" }))).toBe("30 M€");
+    expect(feeLabel(fee({}))).toBe("14 M€");
   });
   it("says free or loan, and shows nothing for an undisclosed fee", () => {
     expect(feeLabel({ fee_kind: "free" })).toBeTruthy();
@@ -21,8 +23,8 @@ describe("transfer fees", () => {
     expect(feeLabel({ fee_kind: "undisclosed", fee_amount: null })).toBeNull();
     expect(feeLabel({ fee_kind: "fee", fee_amount: null })).toBeNull();
   });
-  it("explains the euro conversion only for another currency", () => {
-    expect(feeTip(fee({}))).toContain("14");
+  it("gives the published amount in the tooltip only when converted", () => {
+    expect(feeTip(fee({}))).toContain("£12m");
     expect(feeTip(fee({ fee_currency: "EUR" }))).toBeUndefined();
   });
   it("keeps the row that carries a price, then the dated one", () => {
